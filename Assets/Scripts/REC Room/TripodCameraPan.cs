@@ -24,8 +24,19 @@ public class TripodCameraPan : MonoBehaviour
 
     private void Update()
     {
-        float mouseX = Input.GetAxis("Mouse X") * sensitivity;
-        float mouseY = Input.GetAxis("Mouse Y") * sensitivity;
+        float mouseX = 0f;
+        float mouseY = 0f;
+
+        if (InputController.Instance != null)
+        {
+            mouseX = InputController.Instance.GetAxis(InputController.Input.MOUSE_X) * sensitivity;
+            mouseY = InputController.Instance.GetAxis(InputController.Input.MOUSE_Y) * sensitivity;
+        }
+        else
+        {
+            mouseX = Input.GetAxis("Mouse X") * sensitivity;
+            mouseY = Input.GetAxis("Mouse Y") * sensitivity;
+        }
 
         rotationY += mouseX;
         rotationX -= mouseY;

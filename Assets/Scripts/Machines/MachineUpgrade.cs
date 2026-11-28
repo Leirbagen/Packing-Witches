@@ -114,7 +114,7 @@ public class MachineUpgrade : NetworkBehaviour
             return;
         }
 
-        if (IsLocalPlayerLookingAtMachine() && Input.GetKey(upgradeKey))
+        if (IsLocalPlayerLookingAtMachine() && IsUpgradePressed())
         {
             localUpgradeTimer += Time.deltaTime;
 
@@ -128,6 +128,16 @@ public class MachineUpgrade : NetworkBehaviour
         {
             localUpgradeTimer = 0f;
         }
+    }
+
+    private bool IsUpgradePressed()
+    {
+        if (InputController.Instance != null)
+        {
+            return InputController.Instance.GetButton(InputController.Input.GRAB);
+        }
+
+        return Input.GetKey(upgradeKey);
     }
 
     private bool IsLocalPlayerLookingAtMachine()

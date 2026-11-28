@@ -13,29 +13,42 @@ public class GrabbableObject : NetworkBehaviour, IInteractable
         rb = GetComponent<Rigidbody>();
     }
 
+    public override void Spawned()
+    {
+        if (rb != null && !HasStateAuthority)
+        {
+            rb.isKinematic = true;
+            rb.useGravity = false;
+        }
+    }
+
     public bool CanInteract(PlayerInteractor interactor)
     {
+        if (Object == null || !Object.IsValid)
+        {
+            return false;
+        }
+
         return !IsGrabbed;
     }
 
     public string GetInteractionPrompt()
     {
-        if (IsGrabbed)
+        if (Object == null || !Object.IsValid || IsGrabbed)
         {
-            return "";
+            return string.Empty;
         }
-        else
-        {
-            return "Press E to grab";
-        }
+
+        return "Press E to grab";
     }
 
     public void OnInteract(PlayerRef interactor)
     {
-        if (IsGrabbed)
+        if (Object == null || !Object.IsValid || IsGrabbed)
         {
             return;
         }
+
         PlayerGrab grab = null;
 
         if (Runner.TryGetPlayerObject(interactor, out NetworkObject playerObj))
@@ -64,18 +77,17 @@ public class GrabbableObject : NetworkBehaviour, IInteractable
         grab.RequestGrab(this);
     }
 
-    public override void Render()
+    public void ResetPhysicsOnDrop()
     {
-        if (!IsGrabbed || CurrentHolder == null)
+        if (!HasStateAuthority || rb == null)
         {
             return;
         }
-        PlayerGrab grabber = CurrentHolder.GetComponent<PlayerGrab>();
 
-        if (grabber != null && grabber.handPoint != null)
-        {
-            transform.SetPositionAndRotation(grabber.handPoint.position, grabber.handPoint.rotation);
-        }
+        rb.isKinematic = false;
+        rb.useGravity = true;
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
     }
 
     public override void FixedUpdateNetwork()
@@ -84,9 +96,33 @@ public class GrabbableObject : NetworkBehaviour, IInteractable
         {
             return;
         }
+
         bool held = IsGrabbed && CurrentHolder != null;
 
         rb.isKinematic = held;
         rb.useGravity = !held;
+
+        if (held)
+        {
+            PlayerGrab grabber = CurrentHolder.GetComponent<PlayerGrab>();
+            if (grabber != null && grabber.handPoint != null)
+            {
+                transform.SetPositionAndRotation(grabber.handPoint.position, grabber.handPoint.rotation);
+            }
+        }
+    }
+
+    public override void Render()
+    {
+        if (!IsGrabbed || CurrentHolder == null)
+        {
+            return;
+        }
+
+        PlayerGrab grabber = CurrentHolder.GetComponent<PlayerGrab>();
+        if (grabber != null && grabber.handPoint != null)
+        {
+            transform.SetPositionAndRotation(grabber.handPoint.position, grabber.handPoint.rotation);
+        }
     }
 }

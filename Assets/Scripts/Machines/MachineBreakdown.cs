@@ -106,7 +106,7 @@ public class MachineBreakdown : NetworkBehaviour
             return;
         }
 
-        if (IsLocalPlayerLookingAtMachine() && Input.GetKey(repairKey))
+        if (IsLocalPlayerLookingAtMachine() && IsRepairPressed())
         {
             localRepairTimer += Time.deltaTime;
 
@@ -120,6 +120,16 @@ public class MachineBreakdown : NetworkBehaviour
         {
             localRepairTimer = 0f;
         }
+    }
+
+    private bool IsRepairPressed()
+    {
+        if (InputController.Instance != null)
+        {
+            return InputController.Instance.GetButton(InputController.Input.GRAB);
+        }
+
+        return Input.GetKey(repairKey);
     }
 
     private bool IsLocalPlayerLookingAtMachine()
