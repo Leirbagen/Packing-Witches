@@ -9,7 +9,7 @@ public class PlayerGrab : NetworkBehaviour
 
     public void RequestGrab(GrabbableObject grabbable)
     {
-        if (!IsHolding)
+        if (!IsHolding && grabbable != null)
         {
             RPC_RequestGrab(grabbable.Object);
         }
@@ -19,7 +19,7 @@ public class PlayerGrab : NetworkBehaviour
     {
         if (HeldObject != null)
         {
-            if (Object.HasStateAuthority)
+            if (HasStateAuthority)
             {
                 DropItemInternal(HeldObject.Object);
             }
@@ -33,28 +33,31 @@ public class PlayerGrab : NetworkBehaviour
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
     private void RPC_RequestGrab(NetworkObject obj)
     {
-        if (IsHolding)
+        if (IsHolding || obj == null)
         {
             return;
         }
 
         if (obj.TryGetComponent(out DeliverablePackage package))
         {
-            if (package.IsDelivered) return;
+            if (package.IsDelivered)
+            {
+                return;
+            }
         }
 
         GrabbableObject grabbable = obj.GetComponent<GrabbableObject>();
         if (grabbable != null && !grabbable.IsGrabbed)
         {
             grabbable.IsGrabbed = true;
-            grabbable.CurrentHolder = this.Object;
+            grabbable.CurrentHolder = Object;
 
             HeldObject = grabbable;
             IsHolding = true;
 
             ToggleCollisions(grabbable, true);
-            BoxContainer box = obj.GetComponent<BoxContainer>();
 
+            BoxContainer box = obj.GetComponent<BoxContainer>();
             if (box != null)
             {
                 box.BeginTransport();
@@ -70,7 +73,10 @@ public class PlayerGrab : NetworkBehaviour
 
     private void DropItemInternal(NetworkObject obj)
     {
-        if (obj == null) return;
+        if (obj == null)
+        {
+            return;
+        }
 
         GrabbableObject grabbable = obj.GetComponent<GrabbableObject>();
         if (grabbable != null)
@@ -80,9 +86,11 @@ public class PlayerGrab : NetworkBehaviour
             {
                 box.EndTransport();
             }
+
             ToggleCollisions(grabbable, false);
             grabbable.IsGrabbed = false;
             grabbable.CurrentHolder = null;
+            grabbable.ResetPhysicsOnDrop();
         }
 
         HeldObject = null;

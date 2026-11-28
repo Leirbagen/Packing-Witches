@@ -7,7 +7,7 @@ public class DayUIManager : MonoBehaviour
 
     private void Update()
     {
-        if (DayManager.Instance == null || !DayManager.Instance.Object.IsValid)
+        if (DayManager.Instance == null || DayManager.Instance.Object == null || !DayManager.Instance.Object.IsValid)
         {
             return;
         }
