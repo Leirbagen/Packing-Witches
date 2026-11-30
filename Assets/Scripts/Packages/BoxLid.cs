@@ -1,0 +1,102 @@
+using Fusion;
+using UnityEngine;
+
+public class BoxLid : NetworkBehaviour
+{
+    public GameObject[] lids;
+    public Transform tapeLine;
+    public GameObject tapeStrip;
+    public float tapeLength = 0.9f;
+    [Networked, OnChangedRender(nameof(OnCloseChanged))]
+    public NetworkBool IsClosed {get; set;}
+    [Networked, OnChangedRender(nameof(OnSealChanged))]
+    public NetworkBool IsSealed {get; set;}
+    private Vector3 stripBaseScale;
+
+    public override void Spawned()
+    {
+        stripBaseScale = tapeStrip.transform.localScale;
+        ApplyClosed();
+        ApplySealed();
+    }
+
+    private void OnCloseChanged()
+    {
+        ApplyClosed();
+    }
+
+    private void OnSealChanged()
+    {
+        ApplySealed();
+    }
+
+    private void ApplyClosed()
+    {
+        foreach (GameObject lid in lids)
+        {
+            if (lid != null)
+            {
+                lid.SetActive(IsClosed);
+            }
+        }
+    }
+
+    private void ApplySealed()
+    {
+        if(IsSealed)
+        {
+            SetLocalTapeProgress(1f);
+        }
+    }
+
+    public void SetLocalTapeProgress(float fraction)
+    {
+        if(tapeStrip == null)
+        {
+            return;
+        }
+        if(stripBaseScale == Vector3.zero)
+        {
+            stripBaseScale = tapeStrip.transform.localScale;
+        }
+        tapeStrip.SetActive(fraction > 0f);
+        Vector3 scale = stripBaseScale;
+        scale.x = tapeLength * fraction;
+        tapeStrip.transform.localScale = scale;
+
+        Vector3 pos = tapeStrip.transform.localPosition;
+        pos.x = -tapeLength * 0.5f + scale.x * 0.5f;
+        tapeStrip.transform.localPosition = pos;
+    }
+
+    public void RequestClose()
+    {
+        RPC_Close();
+    }
+
+    public void RequestSeal()
+    {
+        RPC_Seal();
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_Close()
+    {
+        if(IsClosed)
+        {
+            return;
+        }
+        BoxContainer box = GetComponent<BoxContainer>();
+        box.RefreshContents();
+        IsClosed = true;
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_Seal()
+    {
+        if(IsClosed)
+        {
+            IsSealed = true;
+        }
+    }
+}

@@ -85,6 +85,11 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         {
             return;
         }
+        BoxLid lid = GetComponent<BoxLid>();
+        if(lid != null && lid.IsClosed)
+        {
+            return;
+        }
         if (contentZone == null)
         {
             return;

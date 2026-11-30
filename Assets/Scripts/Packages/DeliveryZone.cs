@@ -149,7 +149,12 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
     {
         stars = 1;
         discount = 0;
-
+        BoxLid lid = box.GetComponent<BoxLid>();
+        if (!lid.IsSealed)
+        {
+            RPC_ShowDeliveryMessage("<color=red>Box is not sealed!</color>");
+            return 0;
+        }
         if (!box.HasStamp)
         {
             RPC_ShowDeliveryMessage("<color=#FF4444>Missing stamp! ($0)</color>");
