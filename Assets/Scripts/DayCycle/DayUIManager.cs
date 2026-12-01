@@ -1,5 +1,5 @@
-using UnityEngine;
 using TMPro;
+using UnityEngine;
 
 public class DayUIManager : MonoBehaviour
 {
@@ -7,16 +7,17 @@ public class DayUIManager : MonoBehaviour
 
     private void Update()
     {
-        if (DayManager.Instance == null || DayManager.Instance.Object == null || !DayManager.Instance.Object.IsValid)
+        if (statusText == null || DayManager.Instance == null || DayManager.Instance.Object == null || !DayManager.Instance.Object.IsValid)
         {
             return;
         }
 
+        int currentDay = DayManager.Instance.CurrentDay;
         DayPhase currentPhase = DayManager.Instance.CurrentPhase;
 
         if (currentPhase == DayPhase.Morning)
         {
-            statusText.text = "PHASE: MORNING\n";
+            statusText.text = $"DAY {currentDay} - MORNING\n";
             statusText.color = Color.cyan;
         }
         else if (currentPhase == DayPhase.ActiveShift)
@@ -27,9 +28,8 @@ public class DayUIManager : MonoBehaviour
                 int minutes = Mathf.FloorToInt(remainingTime.Value / 60f);
                 int seconds = Mathf.FloorToInt(remainingTime.Value % 60f);
 
-                statusText.text = $"ACTIVE TURN: \n{minutes:00}:{seconds:00}";
+                statusText.text = $"DAY {currentDay} - ACTIVE TURN\n{minutes:00}:{seconds:00}";
 
-                // Turn red when under 30 seconds
                 if (remainingTime.Value < 30f)
                 {
                     statusText.color = Color.red;
@@ -42,7 +42,7 @@ public class DayUIManager : MonoBehaviour
         }
         else if (currentPhase == DayPhase.Night)
         {
-            statusText.text = "PHASE: NIGHT\n(Close)";
+            statusText.text = $"DAY {currentDay} - NIGHT\n(Closed)";
             statusText.color = Color.gray;
         }
     }
