@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 
 public class OrdersUI : MonoBehaviour
@@ -19,14 +18,23 @@ public class OrdersUI : MonoBehaviour
 
     private void Refresh()
     {
+        if (OrderManager.Instance == null || OrderManager.Instance.Object == null || !OrderManager.Instance.Object.IsValid)
+        {
+            return;
+        }
+
         foreach (Transform child in container)
         {
             Destroy(child.gameObject);
         }
+
         foreach (int id in OrderManager.Instance.ReceivedOrders)
         {
             OrderData order = OrderManager.Instance.GetOrder(id);
-            if (order == null) continue;
+            if (order == null)
+            {
+                continue;
+            }
 
             OrderEntryUI entry = Instantiate(orderPrefab, container);
             entry.OrderConstructor(id, BuildText(order));
@@ -38,7 +46,7 @@ public class OrdersUI : MonoBehaviour
         string text = order.message + "\n";
         foreach (ProductQuantity line in order.products)
         {
-            text += "- " + " x" + line.quantity + line.product.name + "\n";
+            text += "- x" + line.quantity + " " + line.product.name + "\n";
         }
         text += "Pago: $" + order.payment + "\n";
         text += "Destino: " + order.destination.destiny;
