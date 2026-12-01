@@ -12,10 +12,15 @@ public class DayManager : NetworkBehaviour
 {
     public static DayManager Instance { get; private set; }
 
-    [Header("Day Configuration")]
     public float shiftDurationInSeconds = 300f;
+
+    [Networked] public int CurrentDay { get; set; }
     [Networked] public DayPhase CurrentPhase { get; set; }
     [Networked] public TickTimer ShiftTimer { get; set; }
+
+    [Networked] public int DailyOrdersCompleted { get; set; }
+    [Networked] public int DailyOrdersFailed { get; set; }
+    [Networked] public int DailyRevenue { get; set; }
 
     private void Awake()
     {
@@ -31,6 +36,11 @@ public class DayManager : NetworkBehaviour
 
     private void Update()
     {
+        if (Object == null || !Object.IsValid)
+        {
+            return;
+        }
+
         if (HasStateAuthority && Input.GetKeyDown(KeyCode.C))
         {
             if (CurrentPhase == DayPhase.Morning)
@@ -44,6 +54,8 @@ public class DayManager : NetworkBehaviour
     {
         if (HasStateAuthority)
         {
+            CurrentDay = 1;
+            ResetDailyStats();
             ChangePhase(DayPhase.Morning);
         }
     }
@@ -81,6 +93,46 @@ public class DayManager : NetworkBehaviour
         {
             ShiftTimer = TickTimer.None;
         }
+    }
+
+    public void RegisterOrderCompleted(int earnedMoney)
+    {
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        DailyOrdersCompleted++;
+        DailyRevenue += earnedMoney;
+    }
+
+    public void RegisterOrderFailed()
+    {
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        DailyOrdersFailed++;
+    }
+
+    public void StartNextDay()
+    {
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        CurrentDay++;
+        ResetDailyStats();
+        ChangePhase(DayPhase.Morning);
+    }
+
+    private void ResetDailyStats()
+    {
+        DailyOrdersCompleted = 0;
+        DailyOrdersFailed = 0;
+        DailyRevenue = 0;
     }
 
     public void UI_StartActiveShift()
