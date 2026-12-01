@@ -33,8 +33,10 @@ public class BoxSealing : MonoBehaviour
         taping = false;
         IsActive = true;
         Current = this;
+        SetWorldPromptsVisible(false);
 
         playerCamera.enabled = false;
+        table.topCamera.gameObject.SetActive(true);
         table.topCamera.enabled = true;
 
         if (table.panel != null)
@@ -53,7 +55,7 @@ public class BoxSealing : MonoBehaviour
 
     public void CloseBox()
     {
-        if (box != null && !lid.IsClosed)
+        if (box != null && lid != null && !lid.IsClosed)
         {
             lid.RequestClose();
         }
@@ -74,15 +76,19 @@ public class BoxSealing : MonoBehaviour
 
         if (!taping)
         {
-            if (Input.GetMouseButtonDown(0) && lid.IsClosed && !lid.IsSealed)
+            if (Input.GetMouseButtonDown(0))
             {
-                if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+                bool lidReady = lid != null && lid.IsClosed && !lid.IsSealed;
+                bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+                Ray pickRay = table.topCamera.ScreenPointToRay(Input.mousePosition);
+                bool hitTape = Physics.Raycast(pickRay, out RaycastHit hit, 10f, table.tapeLayer);
+
+                if (!lidReady || overUi)
                 {
                     return;
                 }
 
-                Ray pickRay = table.topCamera.ScreenPointToRay(Input.mousePosition);
-                if (Physics.Raycast(pickRay, out RaycastHit hit, 10f, table.tapeLayer))
+                if (hitTape)
                 {
                     taping = true;
                     lid.SetLocalTapeProgress((float)covered / binCount);
@@ -94,6 +100,11 @@ public class BoxSealing : MonoBehaviour
         if (!Input.GetMouseButton(0))
         {
             lastIndex = -1;
+            return;
+        }
+
+        if (lid == null || lid.tapeLine == null)
+        {
             return;
         }
 
@@ -141,9 +152,11 @@ public class BoxSealing : MonoBehaviour
 
         float fraction = (float)covered / binCount;
         lid.SetLocalTapeProgress(fraction);
+        Debug.Log($"Tape progress: {fraction:P0} ({covered}/{binCount})");
 
         if (fraction >= requiredFraction)
         {
+            Debug.Log("Box sealed, ready for delivery");
             lid.RequestSeal();
             taping = false;
         }
@@ -161,6 +174,7 @@ public class BoxSealing : MonoBehaviour
             if (table.topCamera != null)
             {
                 table.topCamera.enabled = false;
+                table.topCamera.gameObject.SetActive(false);
             }
             if (table.panel != null)
             {
@@ -188,5 +202,16 @@ public class BoxSealing : MonoBehaviour
         box = null;
         lid = null;
         table = null;
+    }
+
+    private void SetWorldPromptsVisible(bool visible)
+    {
+        foreach (WorldPromptUI prompt in FindObjectsByType<WorldPromptUI>(FindObjectsSortMode.None))
+        {
+            if (prompt.visualContainer != null)
+            {
+                prompt.visualContainer.SetActive(visible);
+            }
+        }
     }
 }

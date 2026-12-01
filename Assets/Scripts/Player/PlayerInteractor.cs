@@ -47,6 +47,18 @@ public class PlayerInteractor : NetworkBehaviour
 
         RaycastHit validHit = default;
         bool hasValidHit = false;
+        if (packPressed)
+        {
+            foreach (var hit in hits)
+            {
+                PackingTable table = hit.collider.GetComponentInParent<PackingTable>();
+                if (table != null && !string.IsNullOrEmpty(table.GetInteractionPrompt()))
+                {
+                    table.OnInteract(Runner.LocalPlayer);
+                    return;
+                }
+            }
+        }
 
         foreach (RaycastHit hit in hits)
         {
