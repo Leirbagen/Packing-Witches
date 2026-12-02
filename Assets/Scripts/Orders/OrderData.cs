@@ -9,6 +9,7 @@ public class OrderData : ScriptableObject
     public List<ProductQuantity> products = new List<ProductQuantity>();
     public double payment;
     public OrderDestiny destination;
+    public BoxSize idealBoxSize;
 }
 
 [System.Serializable]

@@ -69,6 +69,15 @@ public class WorldPromptUI : MonoBehaviour
             return;
         }
 
+        if (BoxSealing.IsActive)
+        {
+            if (visualContainer != null)
+            {
+                visualContainer.SetActive(false);
+            }
+            return;
+        }
+
         if (tempMessageTimer > 0f)
         {
             tempMessageTimer -= Time.deltaTime;

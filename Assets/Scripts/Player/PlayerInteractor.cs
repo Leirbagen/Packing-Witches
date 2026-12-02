@@ -9,6 +9,7 @@ public class PlayerInteractor : NetworkBehaviour
 
     private IInteractable currentInteractable;
     private PlayerGrab playerGrab;
+    private WorldPromptUI currentGrabbablePrompt;
 
     private void Awake()
     {
@@ -26,8 +27,9 @@ public class PlayerInteractor : NetworkBehaviour
             return;
         }
 
-        if (ShopTerminal.IsOpen || InputController.Instance == null || cameraTransform == null)
+        if (ShopTerminal.IsOpen || InputController.Instance == null)
         {
+            ClearFocus();
             return;
         }
 
@@ -73,6 +75,8 @@ public class PlayerInteractor : NetworkBehaviour
             currentInteractable = validHit.collider.GetComponentInParent<IInteractable>();
             GrabbableObject grabbable = validHit.collider.GetComponentInParent<GrabbableObject>();
 
+            UpdateFocusUI(validHit.collider.gameObject, grabbable, currentInteractable);
+
             if (currentInteractable != null)
             {
                 string prompt = currentInteractable.GetInteractionPrompt();
@@ -103,10 +107,6 @@ public class PlayerInteractor : NetworkBehaviour
                     }
                 }
             }
-            else
-            {
-                currentInteractable = null;
-            }
 
             if (playerGrab != null && !playerGrab.IsHolding && grabbable != null && grabPressed)
             {
@@ -115,7 +115,107 @@ public class PlayerInteractor : NetworkBehaviour
         }
         else
         {
-            currentInteractable = null;
+            ClearFocus();
+        }
+    }
+
+    private void UpdateFocusUI(GameObject hitObject, GrabbableObject grabbable, IInteractable interactable)
+    {
+        bool isHolding = playerGrab != null && playerGrab.IsHolding && playerGrab.HeldObject != null;
+
+        WorldPromptUI nextPrompt = null;
+        if (!isHolding && grabbable != null && !grabbable.IsGrabbed)
+        {
+            nextPrompt = grabbable.GetComponentInChildren<WorldPromptUI>(true);
+        }
+
+        if (currentGrabbablePrompt != nextPrompt)
+        {
+            if (currentGrabbablePrompt != null)
+            {
+                currentGrabbablePrompt.gameObject.SetActive(false);
+            }
+
+            currentGrabbablePrompt = nextPrompt;
+
+            if (currentGrabbablePrompt != null)
+            {
+                currentGrabbablePrompt.gameObject.SetActive(true);
+            }
+        }
+
+        if (TargetUI.Instance == null)
+        {
+            return;
+        }
+
+        if (isHolding)
+        {
+            bool canInteractWithHit = interactable != null && !string.IsNullOrEmpty(interactable.GetInteractionPrompt());
+            TargetType crosshairType = canInteractWithHit ? TargetType.Interactable : TargetType.None;
+            TargetUI.Instance.SetHeldTarget(GetDisplayName(playerGrab.HeldObject.gameObject), crosshairType);
+            return;
+        }
+
+        if (grabbable != null && !grabbable.IsGrabbed)
+        {
+            TargetUI.Instance.SetTarget(GetDisplayName(grabbable.gameObject), TargetType.Grabbable);
+        }
+        else if (interactable != null && !string.IsNullOrEmpty(interactable.GetInteractionPrompt()))
+        {
+            TargetUI.Instance.SetTarget(GetDisplayName(hitObject), TargetType.Interactable);
+        }
+        else
+        {
+            TargetUI.Instance.ClearTarget();
+        }
+    }
+
+    private string GetDisplayName(GameObject target)
+    {
+        PackableItem item = target.GetComponentInParent<PackableItem>();
+        if (item != null && item.productData != null && !string.IsNullOrEmpty(item.productData.productName))
+        {
+            return item.productData.productName;
+        }
+
+        CraftingTable table = target.GetComponentInParent<CraftingTable>();
+        if (table != null && !string.IsNullOrEmpty(table.stationName))
+        {
+            return table.stationName;
+        }
+
+        MachineBreakdown machine = target.GetComponentInParent<MachineBreakdown>();
+        if (machine != null && !string.IsNullOrEmpty(machine.machineName))
+        {
+            return machine.machineName;
+        }
+
+        return target.transform.root.name.Replace("(Clone)", "").Trim();
+    }
+
+    private void ClearFocus()
+    {
+        currentInteractable = null;
+
+        if (currentGrabbablePrompt != null)
+        {
+            currentGrabbablePrompt.gameObject.SetActive(false);
+            currentGrabbablePrompt = null;
+        }
+
+        if (TargetUI.Instance == null)
+        {
+            return;
+        }
+
+        if (playerGrab != null && playerGrab.IsHolding && playerGrab.HeldObject != null)
+        {
+            TargetUI.Instance.SetHeldTarget(GetDisplayName(playerGrab.HeldObject.gameObject), TargetType.None);
+        }
+        else
+        {
+            TargetUI.Instance.ClearTarget();
         }
     }
 }

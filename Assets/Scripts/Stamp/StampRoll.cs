@@ -12,6 +12,7 @@ public class StampRoll : NetworkBehaviour
     [Networked] public NetworkObject SeatedIn { get; set; }
     private Vector3 baseScale;
     private Rigidbody rb;
+    
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();

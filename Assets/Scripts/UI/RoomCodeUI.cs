@@ -1,6 +1,6 @@
 using TMPro;
 using UnityEngine;
-using static UnityEditor.ShaderGraph.Internal.KeywordDependentCollection;
+
 
 public class RoomCodeUI : MonoBehaviour
 {
@@ -19,7 +19,7 @@ public class RoomCodeUI : MonoBehaviour
         {
             instance = null;
         }
-         
+        
     }
 
     private void Start()

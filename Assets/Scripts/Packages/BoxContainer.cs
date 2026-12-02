@@ -2,11 +2,19 @@ using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 
+public enum BoxSize
+{
+    Small = 0,
+    Medium = 1,
+    Large = 2
+}
+
 public class BoxContainer : NetworkBehaviour, IInteractable
 {
     [Header("Box Configuration")]
     public string boxName = "Small Box";
-
+    public BoxSize size = BoxSize.Small;
+    
     [Networked, Capacity(20)]
     public NetworkLinkedList<int> PackedItemIDs => default;
     [Networked] public NetworkBool HasStamp { get; set; }
@@ -82,6 +90,11 @@ public class BoxContainer : NetworkBehaviour, IInteractable
     public override void FixedUpdateNetwork()
     {
         if (!HasStateAuthority || ContentsLocked)
+        {
+            return;
+        }
+        BoxLid lid = GetComponent<BoxLid>();
+        if(lid != null && lid.IsClosed)
         {
             return;
         }
