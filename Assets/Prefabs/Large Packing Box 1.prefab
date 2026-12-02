@@ -608,7 +608,7 @@ GameObject:
   - component: {fileID: -5511229694365437074}
   - component: {fileID: 3628905970158526172}
   m_Layer: 6
-  m_Name: Large Packing Box
+  m_Name: Large Packing Box 1
   m_TagString: Box
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -643,7 +643,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2093517016
+  SortKey: 1321860086
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 262402
@@ -668,6 +668,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BoxContainer
   boxName: Large Box
+  size: 2
   _PackedItemIDs: 
   _HasStamp:
     RawValue: 0

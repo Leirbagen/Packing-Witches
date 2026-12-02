@@ -1,24 +1,30 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 
 public class DeliveryZone : NetworkBehaviour, IInteractable
 {
+    [Header("Delivery Zone")]
     public Vector3 zoneExtents = new Vector3(2f, 1f, 2f);
     public LayerMask boxLayer;
 
+    [Header("Box Placement")]
     public Transform placementPoint;
     public Vector3 boxSpacing = new Vector3(0.6f, 0f, 0.6f);
     public int boxesPerRow = 3;
 
+    [Header("UI")]
     public WorldPromptUI worldPrompt;
 
-    [Networked] public int DeliveredCount { get; set; }
-    [Networked] private TickTimer emptyWarningTimer { get; set; }
+    [Networked]
+    public int DeliveredCount { get; set; }
+
+    [Networked]
+    private TickTimer emptyWarningTimer { get; set; }
 
     public string GetInteractionPrompt()
     {
-        if (DayManager.Instance == null || DayManager.Instance.Object == null || !DayManager.Instance.Object.IsValid)
+        if (DayManager.Instance == null)
         {
             return "Delivery Zone";
         }
@@ -48,12 +54,7 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
             return;
         }
 
-        if (DayManager.Instance == null || DayManager.Instance.Object == null || !DayManager.Instance.Object.IsValid)
-        {
-            return;
-        }
-
-        if (DayManager.Instance.CurrentPhase != DayPhase.ActiveShift)
+        if (DayManager.Instance == null || DayManager.Instance.CurrentPhase != DayPhase.ActiveShift)
         {
             return;
         }
@@ -64,11 +65,14 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
         {
             DeliverablePackage package = hit.GetComponentInParent<DeliverablePackage>();
 
-            if (package == null || package.Grabbable == null)
+            if (package == null)
             {
                 continue;
             }
-
+            if (package.Grabbable == null)
+            {
+                continue;
+            }
             if (package.Grabbable.IsGrabbed || package.IsDelivered)
             {
                 continue;
@@ -95,6 +99,7 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
         {
             box.RefreshContents();
 
+            // Do not allow delivery if the box is completely empty
             if (box.PackedItemIDs.Count == 0)
             {
                 if (emptyWarningTimer.ExpiredOrNotRunning(Runner))
@@ -112,18 +117,18 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
         {
             int payment = CheckBox(box, out int stars, out int discount);
 
+            if (payment > 0 && EconomyManager.Instance != null)
+            {
+                EconomyManager.Instance.AddRevenue(payment);
+            }
+
+            if (ReputationManager.Instance != null)
+            {
+                ReputationManager.Instance.AddRating(stars);
+            }
+
             if (payment > 0)
             {
-                if (EconomyManager.Instance != null)
-                {
-                    EconomyManager.Instance.AddRevenue(payment);
-                }
-
-                if (DayManager.Instance != null)
-                {
-                    DayManager.Instance.RegisterOrderCompleted(payment);
-                }
-
                 if (discount > 0)
                 {
                     RPC_ShowDeliveryMessage($"<color=#FFA500>Incomplete! +${payment} (-${discount})</color>");
@@ -132,15 +137,6 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
                 {
                     RPC_ShowDeliveryMessage($"<color=#44FF44>Perfect Delivery! +${payment} ({stars} stars)</color>");
                 }
-            }
-            else if (DayManager.Instance != null)
-            {
-                DayManager.Instance.RegisterOrderFailed();
-            }
-
-            if (ReputationManager.Instance != null)
-            {
-                ReputationManager.Instance.AddRating(stars);
             }
 
             box.PrepareForDelivery();
@@ -156,7 +152,7 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
         BoxLid lid = box.GetComponent<BoxLid>();
         if (!lid.IsSealed)
         {
-            RPC_ShowDeliveryMessage("<color=red>Box is not sealed!</color>");
+            RPC_ShowDeliveryMessage("<color=red>Box is not sealed</color>");
             return 0;
         }
         if (!box.HasStamp)
@@ -231,13 +227,15 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
         {
             stars = 1;
             discount = fullPay;
-            RPC_ShowDeliveryMessage($"<color=#FF4444>Wrong items! -${fullPay} ($0 earned)</color>");
+            RPC_ShowDeliveryMessage($"<color=#FF4444>Wrong items! -$ {fullPay} ($0 earned)</color>");
             return 0;
         }
 
+        // Calculate proportional payment based on delivered items
         float completionRatio = (float)matched / totalRequired;
         int earnedPay = Mathf.RoundToInt(fullPay * completionRatio);
 
+        //Apply a small penalty per wrong/extra item included
         if (extra > 0)
         {
             int extraPenalty = Mathf.RoundToInt((fullPay / (float)totalRequired) * 0.25f * extra);
@@ -258,7 +256,12 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
         {
             stars = 2;
         }
-
+        int sizeDifference = (int)box.size - (int)order.idealBoxSize;
+        if (sizeDifference > 0)
+        {
+            stars = Mathf.Max(1, stars - sizeDifference);
+            RPC_ShowDeliveryMessage("<color=#FFA500>Too much empty space in the box</color>");
+        }
         return earnedPay;
     }
 
@@ -279,10 +282,7 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
             int col = DeliveredCount % Mathf.Max(1, boxesPerRow);
             int row = DeliveredCount / Mathf.Max(1, boxesPerRow);
             Vector3 localOffset = new Vector3(col * boxSpacing.x, 0f, row * boxSpacing.z);
-
-            package.transform.SetPositionAndRotation(
-                placementPoint.position + placementPoint.TransformDirection(localOffset),
-                placementPoint.rotation);
+            package.transform.SetPositionAndRotation(placementPoint.position + placementPoint.TransformDirection(localOffset), placementPoint.rotation);
         }
 
         DeliveredCount++;
