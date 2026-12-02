@@ -21,3 +21,4 @@ MonoBehaviour:
     quantity: 3
   payment: 50
   destination: {fileID: 11400000, guid: ad2ec81d799fcc842a29b03a2112ae46, type: 2}
+  idealBoxSize: 1
