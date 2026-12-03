@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc0a68a981801be449fc9804d4679ee1, type: 3}
-  m_Name: Bald Poison
+  m_Name: Bald Potion
   m_EditorClassIdentifier: 
   id: 1
-  productName: Bald Poison
+  productName: Bald Potion
   icon: {fileID: 0}
   price: 15
-  footprint: {x: 2, y: 2}
+  sizeValue: 2

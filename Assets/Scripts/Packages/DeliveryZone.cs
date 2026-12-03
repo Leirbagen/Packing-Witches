@@ -256,7 +256,7 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
         {
             stars = 2;
         }
-        int sizeDifference = (int)box.size - (int)order.idealBoxSize;
+        int sizeDifference = (int)box.size - (int)order.IdealBoxSize;
         if (sizeDifference > 0)
         {
             stars = Mathf.Max(1, stars - sizeDifference);
