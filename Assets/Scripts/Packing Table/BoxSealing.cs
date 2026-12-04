@@ -9,6 +9,23 @@ public class BoxSealing : MonoBehaviour
     [SerializeField] private int binCount = 20;
     [SerializeField] private float lineTolerance = 0.12f;
     [SerializeField] private float requiredFraction = 0.95f;
+    [SerializeField] private float orbitSpeed = 200f;
+    [SerializeField] private float zoomSpeed = 1f;
+    [SerializeField] private float minPitch = 15f;
+    [SerializeField] private float maxPitch = 85f;
+    [SerializeField] private float minDistance = 0.6f;
+    [SerializeField] private float maxDistance = 2.5f;
+    [SerializeField] private float minHeightAboveTable = 0.15f;
+    [SerializeField] private float pivotHeight = 0.2f;
+    [SerializeField] private float boxRotateSpeed = 90f;
+    private Vector3 pivot;
+    private float yaw;
+    private float pitch;
+    private float distance;
+    private Vector3 startPosition;
+    private Quaternion startRotation;
+    private float pendingRotation;
+    private float rotationSendTimer;
     private PackingTable table;
     private BoxContainer box;
     private BoxLid lid;
@@ -38,7 +55,16 @@ public class BoxSealing : MonoBehaviour
         playerCamera.enabled = false;
         table.topCamera.gameObject.SetActive(true);
         table.topCamera.enabled = true;
-
+        Transform camTransform = table.topCamera.transform;
+        startPosition = camTransform.position;
+        startRotation = camTransform.rotation;
+        pivot = table.slot.position + Vector3.up * pivotHeight;
+        Vector3 offset = startPosition - pivot;
+        distance = Mathf.Clamp(offset.magnitude, minDistance, maxDistance);
+        pitch = maxPitch;
+        yaw = camTransform.eulerAngles.y + 180f;
+        pendingRotation = 0f;
+        rotationSendTimer = 0f;
         if (table.panel != null)
         {
             table.panel.SetActive(true);
@@ -67,7 +93,13 @@ public class BoxSealing : MonoBehaviour
         {
             return;
         }
-
+        bool sealedBox = lid != null && lid.IsSealed;
+        if (sealedBox)
+        {
+            UpdateOrbit();
+            UpdateBoxRotation();
+            return;
+        }
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             End();
@@ -162,6 +194,57 @@ public class BoxSealing : MonoBehaviour
         }
     }
 
+    private void UpdateOrbit()
+    {
+        if (Input.GetMouseButton(1))
+        {
+            yaw += Input.GetAxis("Mouse X") * orbitSpeed * Time.deltaTime;
+            pitch -= Input.GetAxis("Mouse Y") * orbitSpeed * Time.deltaTime;
+        }
+
+        distance -= Input.mouseScrollDelta.y * zoomSpeed * 0.1f;
+        pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+        distance = Mathf.Clamp(distance, minDistance, maxDistance);
+
+        Vector3 direction = Quaternion.Euler(0f, yaw, 0f) * (Quaternion.Euler(-pitch, 0f, 0f) * Vector3.forward);
+        Vector3 position = pivot + direction * distance;
+        float minY = table.slot.position.y + minHeightAboveTable;
+        if (position.y < minY)
+        {
+            position.y = minY;
+        }
+
+        Transform camTransform = table.topCamera.transform;
+        camTransform.position = position;
+        camTransform.rotation = Quaternion.LookRotation(pivot - position, Vector3.up);
+    }
+
+    private void UpdateBoxRotation()
+    {
+        if (lid == null)
+        {
+            return;
+        }
+
+        float input = 0f;
+        if (Input.GetKey(KeyCode.E))
+        {
+            input = 1f;
+        }
+        if (Input.GetKey(KeyCode.Q))
+        {
+            input = -1f;
+        }
+        pendingRotation += input * boxRotateSpeed * Time.deltaTime;
+        rotationSendTimer += Time.deltaTime;
+        if (rotationSendTimer >= 0.05f && Mathf.Abs(pendingRotation) > 0.01f)
+        {
+            lid.RequestRotateY(pendingRotation);
+            pendingRotation = 0f;
+            rotationSendTimer = 0f;
+        }
+    }
+
     public void End()
     {
         if (!IsActive)
@@ -190,7 +273,10 @@ public class BoxSealing : MonoBehaviour
         {
             lid.SetLocalTapeProgress(0f);
         }
-
+        if (table != null && table.topCamera != null)
+        {
+            table.topCamera.transform.SetPositionAndRotation(startPosition, startRotation);
+        }
         playerCamera.enabled = true;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
