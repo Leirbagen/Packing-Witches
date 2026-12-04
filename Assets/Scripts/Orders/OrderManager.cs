@@ -92,6 +92,7 @@ public class OrderManager : NetworkBehaviour
         {
             OrderData order = catalog.orders[UnityEngine.Random.Range(0, catalog.orders.Count)];
             ReceivedOrders.Add(order.id);
+            Debug.Log($"Order #{order.id}, total size: {order.TotalSizeValue}, ideal box: {order.IdealBoxSize}");
         }
     }
 

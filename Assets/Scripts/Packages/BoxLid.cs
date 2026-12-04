@@ -99,4 +99,24 @@ public class BoxLid : NetworkBehaviour
             IsSealed = true;
         }
     }
+
+    public void RequestRotateY(float degrees)
+    {
+        RPC_RotateY(degrees);
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_RotateY(float degrees)
+    {
+        if (!IsSealed)
+        {
+            return;
+        }
+        transform.Rotate(0f, degrees, 0f, Space.World);
+        if (TryGetComponent(out Rigidbody rb))
+        {
+            rb.rotation = transform.rotation;
+            rb.angularVelocity = Vector3.zero;
+        }
+    }
 }

@@ -27,7 +27,7 @@ public class PlayerInteractor : NetworkBehaviour
             return;
         }
 
-        if (ShopTerminal.IsOpen || InputController.Instance == null)
+        if (ShopTerminal.IsOpen || BoxSealing.IsActive || InputController.Instance == null)
         {
             ClearFocus();
             return;
@@ -88,7 +88,8 @@ public class PlayerInteractor : NetworkBehaviour
                         || currentInteractable is CatController
                         || currentInteractable is CatBowl
                         || currentInteractable is RecordingCamera
-                        || currentInteractable is StampPrinter;
+                        || currentInteractable is StampPrinter
+                        || currentInteractable is PackingTable;
 
                     if (isRestZone && restPressed)
                     {

@@ -9,7 +9,41 @@ public class OrderData : ScriptableObject
     public List<ProductQuantity> products = new List<ProductQuantity>();
     public double payment;
     public OrderDestiny destination;
-    public BoxSize idealBoxSize;
+    public const int SmallMax = 4;
+    public const int MediumMax = 8;
+    public int TotalSizeValue
+    {
+        get
+        {
+            int total = 0;
+            foreach (ProductQuantity line in products)
+            {
+                if (line.product == null)
+                {
+                    continue;
+                }
+                total += line.product.sizeValue * line.quantity;
+            }
+            return total;
+        }
+    }
+
+    public BoxSize IdealBoxSize
+    {
+        get
+        {
+            int total = TotalSizeValue;
+            if (total <= SmallMax)
+            {
+                return BoxSize.Small;
+            }
+            if (total <= MediumMax)
+            {
+                return BoxSize.Medium;
+            }
+            return BoxSize.Large;
+        }
+    }
 }
 
 [System.Serializable]

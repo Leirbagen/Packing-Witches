@@ -8662,7 +8662,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c2241082cdbbdb4e958525e665ba59f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  boxName: Large Box
+  boxName: Medium Box
   boxPrefab:
     RawGuidValue: 7957356ef94cc06459a1ffbe25ab5800
   spawnPoint: {fileID: 1854841613}
