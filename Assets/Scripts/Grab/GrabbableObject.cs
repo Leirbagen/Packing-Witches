@@ -7,6 +7,8 @@ public class GrabbableObject : NetworkBehaviour, IInteractable
 
     [Networked] public NetworkBool IsGrabbed { get; set; }
     [Networked] public NetworkObject CurrentHolder { get; set; }
+    [SerializeField] private Vector3 holdPositionOffset;
+    [SerializeField] private Vector3 holdRotationOffset;
 
     private void Awake()
     {
@@ -105,10 +107,7 @@ public class GrabbableObject : NetworkBehaviour, IInteractable
         if (held)
         {
             PlayerGrab grabber = CurrentHolder.GetComponent<PlayerGrab>();
-            if (grabber != null && grabber.handPoint != null)
-            {
-                transform.SetPositionAndRotation(grabber.handPoint.position, grabber.handPoint.rotation);
-            }
+            UpdateHoldTransform(grabber);
         }
     }
 
@@ -120,9 +119,15 @@ public class GrabbableObject : NetworkBehaviour, IInteractable
         }
 
         PlayerGrab grabber = CurrentHolder.GetComponent<PlayerGrab>();
-        if (grabber != null && grabber.handPoint != null)
+        UpdateHoldTransform(grabber);
+    }
+
+    private void UpdateHoldTransform(PlayerGrab grabber)
+    {
+        if (grabber == null || grabber.handPoint == null)
         {
-            transform.SetPositionAndRotation(grabber.handPoint.position, grabber.handPoint.rotation);
+            return;
         }
+        transform.SetPositionAndRotation(grabber.handPoint.TransformPoint(holdPositionOffset), grabber.handPoint.rotation * Quaternion.Euler(holdRotationOffset));
     }
 }
