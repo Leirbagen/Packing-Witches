@@ -74,6 +74,8 @@ MonoBehaviour:
   _IsGrabbed:
     RawValue: 0
   _CurrentHolder: {fileID: 0}
+  holdPositionOffset: {x: 0, y: 0, z: 0}
+  holdRotationOffset: {x: 0, y: 0, z: 0}
 --- !u!33 &1887483949646740254
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -81,7 +83,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9056852495108778910}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!23 &6343649915739176756
 MeshRenderer:
   m_ObjectHideFlags: 0

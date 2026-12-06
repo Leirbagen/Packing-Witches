@@ -90,6 +90,7 @@ public class GrabbableObject : NetworkBehaviour, IInteractable
         rb.useGravity = true;
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
+        rb.WakeUp();
     }
 
     public override void FixedUpdateNetwork()
@@ -99,21 +100,45 @@ public class GrabbableObject : NetworkBehaviour, IInteractable
             return;
         }
 
-        bool held = IsGrabbed && CurrentHolder != null;
+        bool holderIsValid = IsGrabbed && CurrentHolder != null && CurrentHolder.IsValid;
+        PlayerGrab grabber = null;
 
-        rb.isKinematic = held;
-        rb.useGravity = !held;
-
-        if (held)
+        if (holderIsValid)
         {
-            PlayerGrab grabber = CurrentHolder.GetComponent<PlayerGrab>();
+            grabber = CurrentHolder.GetComponent<PlayerGrab>();
+            if (grabber == null || !grabber.IsHolding || grabber.HeldObject != this)
+            {
+                holderIsValid = false;
+            }
+        }
+
+        // Auto-recuperacion si el portador desaparecio o se desincronizo
+        if (IsGrabbed && !holderIsValid)
+        {
+            IsGrabbed = false;
+            CurrentHolder = null;
+            ResetPhysicsOnDrop();
+            return;
+        }
+
+        bool wasKinematic = rb.isKinematic;
+        rb.isKinematic = holderIsValid;
+        rb.useGravity = !holderIsValid;
+
+        if (wasKinematic && !holderIsValid)
+        {
+            rb.WakeUp();
+        }
+
+        if (holderIsValid)
+        {
             UpdateHoldTransform(grabber);
         }
     }
 
     public override void Render()
     {
-        if (!IsGrabbed || CurrentHolder == null)
+        if (!IsGrabbed || CurrentHolder == null || !CurrentHolder.IsValid)
         {
             return;
         }
@@ -128,6 +153,10 @@ public class GrabbableObject : NetworkBehaviour, IInteractable
         {
             return;
         }
-        transform.SetPositionAndRotation(grabber.handPoint.TransformPoint(holdPositionOffset), grabber.handPoint.rotation * Quaternion.Euler(holdRotationOffset));
+
+        transform.SetPositionAndRotation(
+            grabber.handPoint.TransformPoint(holdPositionOffset),
+            grabber.handPoint.rotation * Quaternion.Euler(holdRotationOffset)
+        );
     }
 }
