@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc0a68a981801be449fc9804d4679ee1, type: 3}
-  m_Name: Good Lck Potion
+  m_Name: Forget Ex Potion
   m_EditorClassIdentifier: 
-  id: 3
-  productName: Good Luck Potion
+  id: 7
+  productName: Forget Ex Potion
   icon: {fileID: 0}
-  price: 35
-  sizeValue: 2
+  price: 50
+  sizeValue: 3

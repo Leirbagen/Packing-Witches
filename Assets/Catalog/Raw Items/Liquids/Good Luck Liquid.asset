@@ -10,9 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc0a68a981801be449fc9804d4679ee1, type: 3}
-  m_Name: Good Luck Essence
+  m_Name: Good Luck Liquid
   m_EditorClassIdentifier: 
   id: 33
-  productName: Good Luck Essence
+  productName: Good Luck Liquid
   icon: {fileID: 0}
   price: 20
+  sizeValue: 1

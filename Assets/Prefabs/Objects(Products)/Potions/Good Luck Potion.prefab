@@ -16,9 +16,9 @@ GameObject:
   - component: {fileID: 3121621565163496678}
   - component: {fileID: 2909923652584355929}
   - component: {fileID: 4176721885057290848}
-  - component: {fileID: -4880206548976627004}
+  - component: {fileID: 836493034890213628}
   m_Layer: 6
-  m_Name: BaldPoison
+  m_Name: Good Luck Potion
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -32,12 +32,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2359768311823699015}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.176461, y: 0.29883894, z: -0.05632977, w: 0.9361537}
-  m_LocalPosition: {x: -6.585, y: 1.391, z: -4.409}
-  m_LocalScale: {x: 0.18595697, y: 0.18595697, z: 0.18595697}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.15, y: 0.15, z: 0.15}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 3154813297257543692}
+  - {fileID: 1860198930747353652}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &9185345334216574710
@@ -47,7 +47,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2359768311823699015}
-  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!23 &3001031571327041196
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -73,7 +73,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a5e8977c67cbee74c9d1a84321b3c386, type: 2}
+  - {fileID: 2100000, guid: f42c151277d20be44ba55dc06da96529, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -109,7 +109,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e39cce5e2943e4da8b7c4b1b15df43, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  productData: {fileID: 11400000, guid: 7e8711c5bc1f9434e94fd2f71f455b18, type: 2}
+  productData: {fileID: 11400000, guid: a8ba851341a17bb4ba64587482b21217, type: 2}
   _CarrierBox: {fileID: 0}
   _CarriedLocalPos: {x: 0, y: 0, z: 0}
   _CarriedLocalRot: {x: 0, y: 0, z: 0, w: 0}
@@ -191,17 +191,17 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  SortKey: 1444346626
+  SortKey: 4119969606
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 262402
   NestedObjects: []
   NetworkedBehaviours:
-  - {fileID: -4880206548976627004}
+  - {fileID: 836493034890213628}
   - {fileID: 6366343735547548910}
   - {fileID: 3173024098741836008}
   ForceRemoteRenderTimeframe: 0
---- !u!114 &-4880206548976627004
+--- !u!114 &836493034890213628
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -242,7 +242,7 @@ MonoBehaviour:
     MinImpactfulCollisionAlignment: 0.3
     ImpactStartCorrectionTime: 0.1
     ImpactCorrectionTimeComplete: 0.3
---- !u!1001 &2076842736855973360
+--- !u!1001 &3371658591157186504
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -351,8 +351,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: cf7da0752a46ddc468d71c125df9cd04, type: 3}
---- !u!224 &3154813297257543692 stripped
+--- !u!224 &1860198930747353652 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 3970565794778088956, guid: cf7da0752a46ddc468d71c125df9cd04, type: 3}
-  m_PrefabInstance: {fileID: 2076842736855973360}
+  m_PrefabInstance: {fileID: 3371658591157186504}
   m_PrefabAsset: {fileID: 0}

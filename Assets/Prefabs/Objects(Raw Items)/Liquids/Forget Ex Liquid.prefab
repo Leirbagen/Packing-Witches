@@ -16,9 +16,9 @@ GameObject:
   - component: {fileID: 7508297656145673187}
   - component: {fileID: 1707539474460361607}
   - component: {fileID: 1819769563143886062}
-  - component: {fileID: 6216593703372223831}
+  - component: {fileID: 6862444809246307513}
   m_Layer: 6
-  m_Name: Good Luck Essence
+  m_Name: Forget Ex Liquid
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -37,7 +37,7 @@ Transform:
   m_LocalScale: {x: 0.2, y: 0.2, z: 0.2}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2642306727548071378}
+  - {fileID: 4551923938475589210}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2651804144316652429
@@ -52,7 +52,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e39cce5e2943e4da8b7c4b1b15df43, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  productData: {fileID: 11400000, guid: 2c6d9f3edcbc3d640b05b4c58b5d7c09, type: 2}
+  productData: {fileID: 11400000, guid: c2aaee7204e46d446970df4c0f2f5887, type: 2}
   _CarrierBox: {fileID: 0}
   _CarriedLocalPos: {x: 0, y: 0, z: 0}
   _CarriedLocalRot: {x: 0, y: 0, z: 0, w: 0}
@@ -107,7 +107,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 306d263041801d249984542b5599af22, type: 2}
+  - {fileID: 2100000, guid: 745da42da3b22174db109d28754a9393, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -191,17 +191,17 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  SortKey: 872833439
+  SortKey: 763417442
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 262402
   NestedObjects: []
   NetworkedBehaviours:
-  - {fileID: 6216593703372223831}
+  - {fileID: 6862444809246307513}
   - {fileID: 2651804144316652429}
   - {fileID: 5039393644352518201}
   ForceRemoteRenderTimeframe: 0
---- !u!114 &6216593703372223831
+--- !u!114 &6862444809246307513
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -242,7 +242,7 @@ MonoBehaviour:
     MinImpactfulCollisionAlignment: 0.3
     ImpactStartCorrectionTime: 0.1
     ImpactCorrectionTimeComplete: 0.3
---- !u!1001 &1418936753786464302
+--- !u!1001 &590506162382683046
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -316,7 +316,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3970565794778088956, guid: cf7da0752a46ddc468d71c125df9cd04, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 0.873
+      value: 0.881
       objectReference: {fileID: 0}
     - target: {fileID: 3970565794778088956, guid: cf7da0752a46ddc468d71c125df9cd04, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -343,8 +343,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: cf7da0752a46ddc468d71c125df9cd04, type: 3}
---- !u!224 &2642306727548071378 stripped
+--- !u!224 &4551923938475589210 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 3970565794778088956, guid: cf7da0752a46ddc468d71c125df9cd04, type: 3}
-  m_PrefabInstance: {fileID: 1418936753786464302}
+  m_PrefabInstance: {fileID: 590506162382683046}
   m_PrefabAsset: {fileID: 0}

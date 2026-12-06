@@ -89,6 +89,7 @@ public class PlayerInteractor : NetworkBehaviour
                         || currentInteractable is CatBowl
                         || currentInteractable is RecordingCamera
                         || currentInteractable is StampPrinter
+                        || currentInteractable is PotionDispenserSlot
                         || currentInteractable is PackingTable;
 
                     if (isRestZone && restPressed)
@@ -174,6 +175,11 @@ public class PlayerInteractor : NetworkBehaviour
 
     private string GetDisplayName(GameObject target)
     {
+        PotionDispenser dispenser = target.GetComponentInParent<PotionDispenser>();
+        if (dispenser != null)
+        {
+            return dispenser.stationName;
+        }
         PackableItem item = target.GetComponentInParent<PackableItem>();
         if (item != null && item.productData != null && !string.IsNullOrEmpty(item.productData.productName))
         {

@@ -22,6 +22,9 @@ public class DayManager : NetworkBehaviour
     [Networked] public int DailyOrdersFailed { get; set; }
     [Networked] public int DailyRevenue { get; set; }
 
+    [Networked, Capacity(4)]
+    public NetworkLinkedList<PlayerRef> StartShiftVotes => default;
+
     private void Awake()
     {
         if (Instance == null)
@@ -41,12 +44,9 @@ public class DayManager : NetworkBehaviour
             return;
         }
 
-        if (HasStateAuthority && Input.GetKeyDown(KeyCode.C))
+        if (CurrentPhase == DayPhase.Morning && Input.GetKeyDown(KeyCode.C))
         {
-            if (CurrentPhase == DayPhase.Morning)
-            {
-                UI_StartActiveShift();
-            }
+            RPC_ToggleStartVote(Runner.LocalPlayer);
         }
     }
 
@@ -76,6 +76,40 @@ public class DayManager : NetworkBehaviour
         }
     }
 
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_ToggleStartVote(PlayerRef voter)
+    {
+        if (CurrentPhase != DayPhase.Morning)
+        {
+            return;
+        }
+
+        if (StartShiftVotes.Contains(voter))
+        {
+            StartShiftVotes.Remove(voter);
+        }
+        else
+        {
+            StartShiftVotes.Add(voter);
+        }
+
+        if (StartShiftVotes.Count >= GetActivePlayerCount())
+        {
+            StartShiftVotes.Clear();
+            ChangePhase(DayPhase.ActiveShift);
+        }
+    }
+
+    public int GetActivePlayerCount()
+    {
+        int count = 0;
+        foreach (PlayerRef player in Runner.ActivePlayers)
+        {
+            count++;
+        }
+        return count;
+    }
+
     public void ChangePhase(DayPhase newPhase)
     {
         if (!HasStateAuthority)
@@ -84,6 +118,7 @@ public class DayManager : NetworkBehaviour
         }
 
         CurrentPhase = newPhase;
+        StartShiftVotes.Clear();
 
         if (CurrentPhase == DayPhase.ActiveShift)
         {
@@ -133,6 +168,7 @@ public class DayManager : NetworkBehaviour
         DailyOrdersCompleted = 0;
         DailyOrdersFailed = 0;
         DailyRevenue = 0;
+        StartShiftVotes.Clear();
     }
 
     public void UI_StartActiveShift()

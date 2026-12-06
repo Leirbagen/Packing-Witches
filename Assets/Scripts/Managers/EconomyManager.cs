@@ -21,7 +21,7 @@ public class EconomyManager : NetworkBehaviour
     {
         if (HasStateAuthority)
         {
-            TotalRevenue = 100; 
+            TotalRevenue = 400; 
         }
     }
 
