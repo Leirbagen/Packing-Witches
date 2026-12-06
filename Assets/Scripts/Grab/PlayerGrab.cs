@@ -73,7 +73,14 @@ public class PlayerGrab : NetworkBehaviour
 
     private void DropItemInternal(NetworkObject obj)
     {
-        if (obj == null)
+        if (obj == null || !obj.IsValid)
+        {
+            HeldObject = null;
+            IsHolding = false;
+            return;
+        }
+
+        if (HeldObject == null || HeldObject.Object != obj)
         {
             return;
         }
