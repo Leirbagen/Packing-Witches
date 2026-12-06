@@ -89,16 +89,6 @@ public class PotionDispenser : NetworkBehaviour, IInteractable
             return breakdown.GetBrokenPrompt();
         }
 
-        string upgradeLine = string.Empty;
-        if (upgrade != null)
-        {
-            string prompt = upgrade.GetUpgradePrompt();
-            if (!string.IsNullOrEmpty(prompt))
-            {
-                upgradeLine = "\n" + prompt;
-            }
-        }
-
         if (IsProcessing)
         {
             float remaining = 0f;
@@ -108,13 +98,13 @@ public class PotionDispenser : NetworkBehaviour, IInteractable
                 remaining = timerValue.Value;
             }
 
-            return $"{stationName} filling... {remaining:F1}s{upgradeLine}";
+            return $"Filling... {remaining:F1}s";
         }
 
         int unlockedSlots = GetUnlockedSlotCount();
         if (slotIndex >= unlockedSlots)
         {
-            return $"Slot {slotIndex + 1} [LOCKED - Upgrade machine]{upgradeLine}";
+            return $"Slot {slotIndex + 1}: Locked";
         }
 
         int potionIdx = SlotPotionIndices[slotIndex];
@@ -122,11 +112,10 @@ public class PotionDispenser : NetworkBehaviour, IInteractable
 
         if (potionIdx >= 0 && potionIdx < potionOptions.Length && charges > 0)
         {
-            return $"Slot {slotIndex + 1}: {potionOptions[potionIdx].potionName} ({charges} left)\n" +
-                   "Hold Empty Bottle + [F] to fill" + upgradeLine;
+            return $"Slot {slotIndex + 1}: {potionOptions[potionIdx].potionName} ({charges})\n[F] Fill Bottle";
         }
 
-        return $"Slot {slotIndex + 1}: Empty\nHold Gallon + [F] to load" + upgradeLine;
+        return $"Slot {slotIndex + 1}: Empty\n[F] Load Gallon";
     }
 
     public void InteractWithSlot(PlayerRef interactor, int slotIndex)
@@ -331,6 +320,7 @@ public class PotionDispenser : NetworkBehaviour, IInteractable
 
         return null;
     }
+
     public string GetInteractionPrompt()
     {
         if (Object == null || !Object.IsValid)

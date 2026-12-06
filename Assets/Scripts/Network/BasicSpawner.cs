@@ -9,7 +9,11 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
 {
     [SerializeField] private int sceneIndex = 2;
     [SerializeField] private NetworkPrefabRef _playerPrefab;
-    [SerializeField] private float sensibility = 200f;
+    [SerializeField] private float sensibility = 120f;
+    [SerializeField] private float initialYaw = 0f;
+    [SerializeField] private float lookLockDuration = 3f;
+
+    private float lookLockTimer;
     public string CurrentRoomCode { get; private set; }
 
     //public CustomGameType CurrentGameType { get; private set; }
@@ -19,24 +23,38 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
     public static BasicSpawner Instance { get; private set; }
     private NetworkRunner _runner;
     private Vector2 absoluteCameraLook;
+    public Vector2 CurrentCameraLook => absoluteCameraLook;
     private bool _jumpPressed;
 
     private void Update()
     {
         if (InputController.Instance != null && _runner != null && _runner.ProvideInput)
         {
-            float lookX = InputController.Instance.GetAxis(InputController.Input.MOUSE_X) * sensibility * Time.deltaTime;
-            float lookY = InputController.Instance.GetAxis(InputController.Input.MOUSE_Y) * sensibility * Time.deltaTime;
+            if (lookLockTimer > 0f)
+            {
+                lookLockTimer -= Time.deltaTime;
+            }
+            else if (Cursor.lockState == CursorLockMode.Locked)
+            {
+                float lookX = InputController.Instance.GetAxis(InputController.Input.MOUSE_X) * sensibility * Time.deltaTime;
+                float lookY = InputController.Instance.GetAxis(InputController.Input.MOUSE_Y) * sensibility * Time.deltaTime;
 
-            absoluteCameraLook.x += lookX;
-            absoluteCameraLook.y -= lookY;
-            absoluteCameraLook.y = Mathf.Clamp(absoluteCameraLook.y, -80f, 80f);
+                absoluteCameraLook.x += lookX;
+                absoluteCameraLook.y -= lookY;
+                absoluteCameraLook.y = Mathf.Clamp(absoluteCameraLook.y, -80f, 80f);
+            }
+
             if (InputController.Instance.GetButtonDown(InputController.Input.JUMP))
             {
                 _jumpPressed = true;
             }
         }
-        
+    }
+
+    public void ResetCameraLook()
+    {
+        absoluteCameraLook = new Vector2(initialYaw, 0f);
+        lookLockTimer = lookLockDuration;
     }
 
     void INetworkRunnerCallbacks.OnPlayerJoined(NetworkRunner runner, PlayerRef player)
@@ -101,29 +119,7 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
     void INetworkRunnerCallbacks.OnHostMigration(NetworkRunner runner, HostMigrationToken hostMigrationToken) { }
     void INetworkRunnerCallbacks.OnSceneLoadDone(NetworkRunner runner)
     {
-        /*
-        if (runner.IsServer)
-        {
-            if (CurrentGameType == CustomGameType.KingOfTheHill)
-            {
-                SecureSpawnPoint spawnPoint = FindObjectOfType<SecureSpawnPoint>();
-
-                if (spawnPoint != null)
-                {
-                    runner.Spawn(captureZonePrefab, spawnPoint.transform.position, spawnPoint.transform.rotation);
-                    Debug.Log("King of the Hill spawned");
-                }
-                else
-                {
-                    Debug.LogWarning("spawn point not available");
-                }
-            }
-            else
-            {
-                Debug.Log("PVP MODE");
-            }
-        }
-        */
+        ResetCameraLook();
     }
     void INetworkRunnerCallbacks.OnSceneLoadStart(NetworkRunner runner) { }
     void INetworkRunnerCallbacks.OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }
@@ -187,6 +183,7 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
             _runner = null;
             return;
         }
+        ResetCameraLook();
         InputController.Instance.ChangeGameMode(InputMode.Gameplay);
     }
 

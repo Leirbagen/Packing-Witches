@@ -349,7 +349,7 @@ GameObject:
   - component: {fileID: 7462853423094244431}
   - component: {fileID: 1924385752045794026}
   - component: {fileID: 2734791318244021147}
-  - component: {fileID: 6781520008609046991}
+  - component: {fileID: 7765239116523382146}
   - component: {fileID: 3810164497349422176}
   - component: {fileID: 6922510924138688534}
   - component: {fileID: -4528278767925402666}
@@ -475,8 +475,8 @@ MonoBehaviour:
   _CurrentHolder: {fileID: 0}
   holdPositionOffset: {x: 0, y: 0, z: 0}
   holdRotationOffset: {x: 0, y: 0, z: 0}
---- !u!135 &6781520008609046991
-SphereCollider:
+--- !u!65 &7765239116523382146
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -494,8 +494,8 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.5
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1.0000001, y: 1.9999999, z: 1.0000001}
+  m_Center: {x: 0.000000059604645, y: 0, z: -0.00000008940696}
 --- !u!54 &3810164497349422176
 Rigidbody:
   m_ObjectHideFlags: 0
