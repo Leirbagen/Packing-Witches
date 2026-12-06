@@ -14,16 +14,25 @@ public class CameraController : NetworkBehaviour
         }
     }
 
-    public override void FixedUpdateNetwork()
+    private void LateUpdate()
     {
-        if (GetInput(out NetworkInputData data))
+        if (Object == null || !Object.IsValid || !HasInputAuthority)
         {
-            if (playerBody != null)
-            {
-                playerBody.rotation = Quaternion.Euler(0f, data.look.x, 0f);
-            }
-
-            transform.localRotation = Quaternion.Euler(data.look.y, 0f, 0f);
+            return;
         }
+
+        if (BasicSpawner.Instance == null)
+        {
+            return;
+        }
+
+        Vector2 look = BasicSpawner.Instance.CurrentCameraLook;
+
+        if (playerBody != null)
+        {
+            playerBody.rotation = Quaternion.Euler(0f, look.x, 0f);
+        }
+
+        transform.localRotation = Quaternion.Euler(look.y, 0f, 0f);
     }
 }

@@ -153,9 +153,23 @@ public class PlayerInteractor : NetworkBehaviour
 
         if (isHolding)
         {
-            bool canInteractWithHit = interactable != null && !string.IsNullOrEmpty(interactable.GetInteractionPrompt());
-            TargetType crosshairType = canInteractWithHit ? TargetType.Interactable : TargetType.None;
-            TargetUI.Instance.SetHeldTarget(GetDisplayName(playerGrab.HeldObject.gameObject), crosshairType);
+            string heldName = GetDisplayName(playerGrab.HeldObject.gameObject);
+            string prompt = string.Empty;
+
+            if (interactable != null)
+            {
+                prompt = interactable.GetInteractionPrompt();
+            }
+
+            if (!string.IsNullOrEmpty(prompt))
+            {
+                TargetUI.Instance.SetHeldTarget($"{heldName}\n{prompt}", TargetType.Interactable);
+            }
+            else
+            {
+                TargetUI.Instance.SetHeldTarget(heldName, TargetType.None);
+            }
+
             return;
         }
 
@@ -165,7 +179,9 @@ public class PlayerInteractor : NetworkBehaviour
         }
         else if (interactable != null && !string.IsNullOrEmpty(interactable.GetInteractionPrompt()))
         {
-            TargetUI.Instance.SetTarget(GetDisplayName(hitObject), TargetType.Interactable);
+            string targetName = GetDisplayName(hitObject);
+            string prompt = interactable.GetInteractionPrompt();
+            TargetUI.Instance.SetTarget($"{targetName}\n{prompt}", TargetType.Interactable);
         }
         else
         {
@@ -180,6 +196,7 @@ public class PlayerInteractor : NetworkBehaviour
         {
             return dispenser.stationName;
         }
+
         PackableItem item = target.GetComponentInParent<PackableItem>();
         if (item != null && item.productData != null && !string.IsNullOrEmpty(item.productData.productName))
         {

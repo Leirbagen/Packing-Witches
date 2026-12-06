@@ -411,7 +411,9 @@ MonoBehaviour:
   sceneIndex: 0
   _playerPrefab:
     RawGuidValue: ad0f3540f261e1b42bcd12ef10d196f6
-  sensibility: 200
+  sensibility: 105
+  initialYaw: 0
+  lookLockDuration: 0.5
 --- !u!4 &252252860
 Transform:
   m_ObjectHideFlags: 0
@@ -632,11 +634,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b672f2b89e219fb41989fdcebfa5df2a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GamepadCursor
-  playerId: 0
   cursorTransform: {fileID: 515047751}
   cursorImage: {fileID: 515047752}
   cursorSpeed: 900
   deadzone: 0.15
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  hoverColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
 --- !u!1 &515047750
 GameObject:
   m_ObjectHideFlags: 0
