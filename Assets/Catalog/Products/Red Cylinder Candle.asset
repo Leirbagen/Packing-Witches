@@ -10,9 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc0a68a981801be449fc9804d4679ee1, type: 3}
-  m_Name: Black Ink
+  m_Name: Red Cylinder Candle
   m_EditorClassIdentifier: 
-  id: 31
-  productName: Black Ink
-  icon: {fileID: 0}
-  price: 10
+  id: 4
+  productName: Red Cylinder Candle
+  icon: {fileID: 21300000, guid: 4730f65896a571b419e98ed857e9927a, type: 3}
+  price: 5
+  sizeValue: 1

@@ -27,7 +27,7 @@ public class PlayerInteractor : NetworkBehaviour
             return;
         }
 
-        if (ShopTerminal.IsOpen || BoxSealing.IsActive || InputController.Instance == null)
+        if (ShopTerminal.IsOpen || BoxSealing.IsActive || CandleMolderUI.IsOpen || InputController.Instance == null)
         {
             ClearFocus();
             return;
@@ -90,7 +90,8 @@ public class PlayerInteractor : NetworkBehaviour
                         || currentInteractable is RecordingCamera
                         || currentInteractable is StampPrinter
                         || currentInteractable is PotionDispenserSlot
-                        || currentInteractable is PackingTable;
+                        || currentInteractable is PackingTable
+                        || currentInteractable is CandleMolder;
 
                     if (isRestZone && restPressed)
                     {
@@ -154,22 +155,25 @@ public class PlayerInteractor : NetworkBehaviour
         if (isHolding)
         {
             string heldName = GetDisplayName(playerGrab.HeldObject.gameObject);
-            string prompt = string.Empty;
 
-            if (interactable != null)
+            if (interactable is PotionDispenserSlot slot)
             {
-                prompt = interactable.GetInteractionPrompt();
+                string prompt = slot.GetInteractionPrompt();
+                if (!string.IsNullOrEmpty(prompt))
+                {
+                    TargetUI.Instance.SetHeldTarget($"{heldName}\n{prompt}", TargetType.Interactable);
+                    return;
+                }
             }
 
-            if (!string.IsNullOrEmpty(prompt))
+            bool canInteractWithHit = interactable != null && !string.IsNullOrEmpty(interactable.GetInteractionPrompt());
+            TargetType crosshairType = TargetType.None;
+            if (canInteractWithHit)
             {
-                TargetUI.Instance.SetHeldTarget($"{heldName}\n{prompt}", TargetType.Interactable);
-            }
-            else
-            {
-                TargetUI.Instance.SetHeldTarget(heldName, TargetType.None);
+                crosshairType = TargetType.Interactable;
             }
 
+            TargetUI.Instance.SetHeldTarget(heldName, crosshairType);
             return;
         }
 
@@ -177,11 +181,13 @@ public class PlayerInteractor : NetworkBehaviour
         {
             TargetUI.Instance.SetTarget(GetDisplayName(grabbable.gameObject), TargetType.Grabbable);
         }
+        else if (interactable is PotionDispenserSlot slot && !string.IsNullOrEmpty(slot.GetInteractionPrompt()))
+        {
+            TargetUI.Instance.SetTarget(slot.GetInteractionPrompt(), TargetType.Interactable);
+        }
         else if (interactable != null && !string.IsNullOrEmpty(interactable.GetInteractionPrompt()))
         {
-            string targetName = GetDisplayName(hitObject);
-            string prompt = interactable.GetInteractionPrompt();
-            TargetUI.Instance.SetTarget($"{targetName}\n{prompt}", TargetType.Interactable);
+            TargetUI.Instance.SetTarget(GetDisplayName(hitObject), TargetType.Interactable);
         }
         else
         {

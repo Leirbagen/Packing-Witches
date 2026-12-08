@@ -10,9 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc0a68a981801be449fc9804d4679ee1, type: 3}
-  m_Name: Candle
+  m_Name: Figure Mold
   m_EditorClassIdentifier: 
-  id: 30
-  productName: Candle
+  id: 36
+  productName: Figure Mold
   icon: {fileID: 0}
-  price: 5
+  price: 10
+  sizeValue: 1
