@@ -263,6 +263,7 @@ GameObject:
   - component: {fileID: 8194161192702927714}
   - component: {fileID: 2289789654357797701}
   - component: {fileID: 4879596029127555035}
+  - component: {fileID: 2128421017242567676}
   m_Layer: 0
   m_Name: Packing table
   m_TagString: Untagged
@@ -379,17 +380,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce7f85ba207916d4ca97778782843570, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PackingTable
-  slot: {fileID: 1845343564619037917}
-  detectRadius: 0.5
-  boxLayer:
-    serializedVersion: 2
-    m_Bits: 128
-  topCamera: {fileID: 4392557767849402167}
-  tapeObject: {fileID: 1106340063740917312}
-  panel: {fileID: 0}
-  tapeLayer:
-    serializedVersion: 2
-    m_Bits: 128
+  slot: {fileID: 3190214305025604996}
+  view: {fileID: 2128421017242567676}
 --- !u!114 &4879596029127555035
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -410,6 +402,24 @@ MonoBehaviour:
   NetworkedBehaviours:
   - {fileID: 2289789654357797701}
   ForceRemoteRenderTimeframe: 0
+--- !u!114 &2128421017242567676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1842386257410470734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47ff05f03fe222745b15e747243e06ec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PackingTableView
+  topCamera: {fileID: 4392557767849402167}
+  tapeObject: {fileID: 1106340063740917312}
+  panel: {fileID: 0}
+  tapeLayer:
+    serializedVersion: 2
+    m_Bits: 256
 --- !u!1 &4678600675942962872
 GameObject:
   m_ObjectHideFlags: 0
@@ -419,6 +429,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1845343564619037917}
+  - component: {fileID: 3190214305025604996}
   m_Layer: 0
   m_Name: Slot
   m_TagString: Untagged
@@ -441,6 +452,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1798547584707350224}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3190214305025604996
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4678600675942962872}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4944de235449fc489c76e0320561ab7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TableSlot
+  detectRadius: 0.5
+  boxLayer:
+    serializedVersion: 2
+    m_Bits: 64
 --- !u!1001 &4019179518475325895
 PrefabInstance:
   m_ObjectHideFlags: 0
