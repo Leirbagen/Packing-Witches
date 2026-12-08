@@ -128,7 +128,7 @@ GameObject:
   - component: {fileID: 2195968800288200492}
   - component: {fileID: -765110260818088319}
   m_Layer: 6
-  m_Name: Candle
+  m_Name: Black Cylinder Candle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -163,7 +163,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e39cce5e2943e4da8b7c4b1b15df43, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  productData: {fileID: 11400000, guid: 402bc3ccd0bcb574ab987b22c3860916, type: 2}
+  productData: {fileID: 11400000, guid: 2e2f7dc0472589c429acba26632b1f27, type: 2}
   _CarrierBox: {fileID: 0}
   _CarriedLocalPos: {x: 0, y: 0, z: 0}
   _CarriedLocalRot: {x: 0, y: 0, z: 0, w: 0}
@@ -226,7 +226,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  SortKey: 3576575017
+  SortKey: 1773730924
   SendPriority: 1
   EnableInterpolation: 1
   Flags: 262402
@@ -365,7 +365,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: cebbc6046bafef1498f5c44aad3067e5, type: 2}
+  - {fileID: 2100000, guid: a0d58723bce6e854fba93fc4721f54d8, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -475,7 +475,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3970565794778088956, guid: cf7da0752a46ddc468d71c125df9cd04, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 0.23
+      value: 0.261
       objectReference: {fileID: 0}
     - target: {fileID: 3970565794778088956, guid: cf7da0752a46ddc468d71c125df9cd04, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

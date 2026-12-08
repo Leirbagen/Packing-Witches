@@ -10,9 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc0a68a981801be449fc9804d4679ee1, type: 3}
-  m_Name: White Ink
+  m_Name: Black Cylinder Candle
   m_EditorClassIdentifier: 
-  id: 36
-  productName: White Ink
-  icon: {fileID: 0}
-  price: 10
+  id: 2
+  productName: Black Cylinder Candle
+  icon: {fileID: 21300000, guid: 35a4c9db5765e0347b73ad6f3497c21b, type: 3}
+  price: 20
+  sizeValue: 1
