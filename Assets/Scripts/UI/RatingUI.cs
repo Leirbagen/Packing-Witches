@@ -1,22 +1,35 @@
-using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class RatingUI : MonoBehaviour
 {
-    [SerializeField] private TMP_Text ratingText;
+    [SerializeField] private Image[] filledStars;
 
     private void OnEnable()
     {
-        ReputationManager.OnRatingChanged += UpdateText;
+        ReputationManager.OnRatingChanged += UpdateStars;
+
+        if (ReputationManager.Instance != null)
+        {
+            UpdateStars(ReputationManager.Instance.Average);
+        }
+        else
+        {
+            UpdateStars(0f);
+        }
     }
 
     private void OnDisable()
     {
-        ReputationManager.OnRatingChanged -= UpdateText;
+        ReputationManager.OnRatingChanged -= UpdateStars;
     }
 
-    private void UpdateText(float average)
+    private void UpdateStars(float average)
     {
-        ratingText.text = "Rating: " + average.ToString("0.0") + " / 5";
+        for (int i = 0; i < filledStars.Length; i++)
+        {
+            float fill = Mathf.Clamp01(average - i);
+            filledStars[i].fillAmount = fill;
+        }
     }
 }
