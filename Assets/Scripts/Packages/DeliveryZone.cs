@@ -260,6 +260,12 @@ public class DeliveryZone : NetworkBehaviour, IInteractable
         if (sizeDifference > 0)
         {
             stars = Mathf.Max(1, stars - sizeDifference);
+
+            float sizePenaltyPerStep = 0.15f;
+            float factor = Mathf.Max(0f, 1f - sizePenaltyPerStep * sizeDifference);
+            int before = earnedPay;
+            earnedPay = Mathf.RoundToInt(earnedPay * factor);
+            discount += before - earnedPay;
             RPC_ShowDeliveryMessage("<color=#FFA500>Too much empty space in the box</color>");
         }
         return earnedPay;
