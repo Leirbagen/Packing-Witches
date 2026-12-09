@@ -168,8 +168,6 @@ MonoBehaviour:
   _CarriedLocalPos: {x: 0, y: 0, z: 0}
   _CarriedLocalRot: {x: 0, y: 0, z: 0, w: 0}
   _TransportBox: {fileID: 0}
-  _TransportLocalPos: {x: 0, y: 0, z: 0}
-  _TransportLocalRot: {x: 0, y: 0, z: 0, w: 0}
 --- !u!114 &2734791318244021147
 MonoBehaviour:
   m_ObjectHideFlags: 0

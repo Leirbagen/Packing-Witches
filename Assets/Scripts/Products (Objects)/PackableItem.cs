@@ -1,4 +1,3 @@
-
 using Fusion;
 using UnityEngine;
 
@@ -6,89 +5,215 @@ public class PackableItem : NetworkBehaviour
 {
     [Header("Product Reference")]
     public ProductData productData;
-    [Networked, OnChangedRender(nameof(OnCarrierBoxChanged))]
+
+    [Header("Simulated Wobble")]
+    public float wobblePositionStrength = 0.008f;
+    public float wobbleMaxOffset = 0.03f;
+    public float wobbleTiltStrength = 6f;
+    public float wobbleSmoothSpeed = 12f;
+    [Range(0.1f, 0.35f)] public float clampMarginXZ = 0.22f;
+    [Range(0.1f, 0.4f)] public float clampMarginY = 0.28f;
+
+    [Networked, OnChangedRender(nameof(OnAttachmentChanged))]
     public NetworkObject CarrierBox { get; set; }
     [Networked] public Vector3 CarriedLocalPos { get; set; }
     [Networked] public Quaternion CarriedLocalRot { get; set; }
-    [Networked] public NetworkObject TransportBox { get; set; }
+
+    [Networked, OnChangedRender(nameof(OnAttachmentChanged))]
+    public NetworkObject TransportBox { get; set; }
     [Networked] public Vector3 TransportLocalPos { get; set; }
     [Networked] public Quaternion TransportLocalRot { get; set; }
 
     private Rigidbody rb;
+    private Collider[] colliders;
+
+    private Vector3 lastTrackedBoxPos;
+    private bool hasTrackedBox;
+    private Vector3 currentWobbleOffset;
+    private Quaternion currentWobbleRot = Quaternion.identity;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        colliders = GetComponentsInChildren<Collider>(true);
+    }
+
+    public override void FixedUpdateNetwork()
+    {
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        if (CarrierBox != null)
+        {
+            FollowBox(CarrierBox, CarriedLocalPos, CarriedLocalRot);
+        }
+        else if (TransportBox != null)
+        {
+            FollowBox(TransportBox, TransportLocalPos, TransportLocalRot);
+        }
     }
 
     private void LateUpdate()
     {
+        if (Object == null || !Object.IsValid)
+        {
+            return;
+        }
+
         if (CarrierBox != null)
         {
-            Vector3 targetPosition =
-                CarrierBox.transform.TransformPoint(CarriedLocalPos);
-
-            Quaternion targetRotation =
-                CarrierBox.transform.rotation * CarriedLocalRot;
-
-            if (rb != null)
-            {
-                rb.position = targetPosition;
-                rb.rotation = targetRotation;
-            }
-
+            FollowBox(CarrierBox, CarriedLocalPos, CarriedLocalRot);
             return;
         }
 
         if (TransportBox != null)
         {
-            Vector3 targetPosition =
-                TransportBox.transform.TransformPoint(TransportLocalPos);
-
-            Quaternion targetRotation =
-                TransportBox.transform.rotation * TransportLocalRot;
-
-            if (rb != null)
-            {
-                rb.position = targetPosition;
-                rb.rotation = targetRotation;
-            }
+            FollowBoxWithWobble(TransportBox, TransportLocalPos, TransportLocalRot);
         }
     }
 
-    private void OnCarrierBoxChanged()
+    private void FollowBox(NetworkObject box, Vector3 localPos, Quaternion localRot)
+    {
+        Vector3 targetPos = box.transform.TransformPoint(localPos);
+        Quaternion targetRot = box.transform.rotation * localRot;
+
+        transform.SetPositionAndRotation(targetPos, targetRot);
+
+        if (rb != null)
+        {
+            rb.position = targetPos;
+            rb.rotation = targetRot;
+        }
+    }
+
+    private void FollowBoxWithWobble(NetworkObject box, Vector3 baseLocalPos, Quaternion baseLocalRot)
+    {
+        float dt = Mathf.Max(Time.deltaTime, 0.0001f);
+
+        if (!hasTrackedBox)
+        {
+            lastTrackedBoxPos = box.transform.position;
+            hasTrackedBox = true;
+        }
+
+        Vector3 worldVel = (box.transform.position - lastTrackedBoxPos) / dt;
+        Vector3 localVel = box.transform.InverseTransformDirection(worldVel);
+        lastTrackedBoxPos = box.transform.position;
+
+        Vector3 targetOffset = new Vector3(-localVel.x, 0f, -localVel.z) * wobblePositionStrength;
+        targetOffset = Vector3.ClampMagnitude(targetOffset, wobbleMaxOffset);
+
+        float tiltX = Mathf.Clamp(localVel.z * wobbleTiltStrength * 0.25f, -12f, 12f);
+        float tiltZ = Mathf.Clamp(-localVel.x * wobbleTiltStrength * 0.25f, -12f, 12f);
+        Quaternion targetWobbleRot = Quaternion.Euler(tiltX, 0f, tiltZ);
+
+        currentWobbleOffset = Vector3.Lerp(currentWobbleOffset, targetOffset, dt * wobbleSmoothSpeed);
+        currentWobbleRot = Quaternion.Slerp(currentWobbleRot, targetWobbleRot, dt * wobbleSmoothSpeed);
+
+        Vector3 finalLocalPos = ClampLocalPosInsideBox(box, baseLocalPos + currentWobbleOffset);
+        Quaternion finalLocalRot = currentWobbleRot * baseLocalRot;
+
+        FollowBox(box, finalLocalPos, finalLocalRot);
+    }
+
+    private void OnAttachmentChanged()
     {
         bool shouldShowPrompt = CarrierBox == null;
-
         WorldPromptUI[] prompts = GetComponentsInChildren<WorldPromptUI>(true);
         foreach (WorldPromptUI prompt in prompts)
         {
             prompt.gameObject.SetActive(shouldShowPrompt);
         }
+
+        hasTrackedBox = false;
+        currentWobbleOffset = Vector3.zero;
+        currentWobbleRot = Quaternion.identity;
+
+        ApplyPhysicsState();
+    }
+
+    private void ApplyPhysicsState()
+    {
+        bool isAttached = CarrierBox != null || TransportBox != null;
+
+        if (colliders != null)
+        {
+            foreach (Collider col in colliders)
+            {
+                if (col != null)
+                {
+                    col.enabled = !isAttached;
+                }
+            }
+        }
+
+        if (rb == null)
+        {
+            return;
+        }
+
+        if (isAttached)
+        {
+            if (!rb.isKinematic)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            rb.isKinematic = true;
+            rb.useGravity = false;
+        }
+        else
+        {
+            GrabbableObject grabbable = GetComponent<GrabbableObject>();
+            if (grabbable != null && grabbable.IsGrabbed)
+            {
+                return;
+            }
+
+            rb.isKinematic = false;
+            rb.useGravity = true;
+            rb.WakeUp();
+        }
+    }
+
+    private Vector3 ClampLocalPosInsideBox(NetworkObject box, Vector3 localPos)
+    {
+        BoxContainer container = box.GetComponent<BoxContainer>();
+        if (container == null || container.contentZone == null)
+        {
+            return localPos;
+        }
+
+        BoxCollider zone = container.contentZone;
+        float halfX = zone.size.x * clampMarginXZ;
+        float halfZ = zone.size.z * clampMarginXZ;
+
+        float minY = zone.center.y - (zone.size.y * 0.18f);
+        float maxY = zone.center.y + (zone.size.y * clampMarginY);
+
+        return new Vector3(
+            Mathf.Clamp(localPos.x, zone.center.x - halfX, zone.center.x + halfX),
+            Mathf.Clamp(localPos.y, minY, maxY),
+            Mathf.Clamp(localPos.z, zone.center.z - halfZ, zone.center.z + halfZ)
+        );
     }
 
     public void StartCarry(NetworkObject box)
     {
-        if (!HasStateAuthority || box == null || rb == null)
+        if (!HasStateAuthority || box == null || rb == null || CarrierBox != null)
         {
             return;
         }
-        if (CarrierBox != null)
-        {
-            return;
-        }
+
         TransportBox = null;
-
-        CarriedLocalPos = box.transform.InverseTransformPoint(transform.position);
+        Vector3 localPos = box.transform.InverseTransformPoint(transform.position);
+        CarriedLocalPos = ClampLocalPosInsideBox(box, localPos);
         CarriedLocalRot = Quaternion.Inverse(box.transform.rotation) * transform.rotation;
-
         CarrierBox = box;
 
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
-
-        rb.isKinematic = true;
-        rb.useGravity = false;
+        ApplyPhysicsState();
     }
 
     public void StopCarry()
@@ -99,14 +224,7 @@ public class PackableItem : NetworkBehaviour
         }
 
         CarrierBox = null;
-
-        GrabbableObject grabbable = GetComponent<GrabbableObject>();
-        if (grabbable != null && grabbable.IsGrabbed)
-        {
-            return;
-        }
-        rb.isKinematic = false;
-        rb.useGravity = true;
+        ApplyPhysicsState();
     }
 
     public void StartTransport(NetworkObject box)
@@ -120,11 +238,17 @@ public class PackableItem : NetworkBehaviour
         {
             return;
         }
-        TransportLocalPos = box.transform.InverseTransformPoint(transform.position);
+
+        Vector3 localPos = box.transform.InverseTransformPoint(transform.position);
+        TransportLocalPos = ClampLocalPosInsideBox(box, localPos);
         TransportLocalRot = Quaternion.Inverse(box.transform.rotation) * transform.rotation;
         TransportBox = box;
-        rb.isKinematic = false;
-        rb.useGravity = true;
+
+        hasTrackedBox = false;
+        currentWobbleOffset = Vector3.zero;
+        currentWobbleRot = Quaternion.identity;
+
+        ApplyPhysicsState();
     }
 
     public void StopTransport()
@@ -133,34 +257,49 @@ public class PackableItem : NetworkBehaviour
         {
             return;
         }
+
+        NetworkObject previousBox = TransportBox;
         TransportBox = null;
-        rb.isKinematic = false;
-        rb.useGravity = true;
+
+        Vector3 inheritedVelocity = Vector3.zero;
+        if (previousBox != null)
+        {
+            Vector3 safePos = transform.position + (previousBox.transform.up * 0.03f);
+            transform.position = safePos;
+            rb.position = safePos;
+
+            if (previousBox.TryGetComponent(out Rigidbody boxRb))
+            {
+                inheritedVelocity = boxRb.linearVelocity;
+            }
+        }
+
+        ApplyPhysicsState();
+
+        if (!rb.isKinematic)
+        {
+            rb.linearVelocity = inheritedVelocity;
+            rb.angularVelocity = Vector3.zero;
+        }
     }
 
-/*
-    public override void Render()
+    public void EjectFromBox(Vector3 exitWorldPos, Vector3 ejectImpulse)
     {
-        if (CarrierBox != null)
+        if (!HasStateAuthority || rb == null)
         {
-            transform.SetPositionAndRotation(CarrierBox.transform.TransformPoint(CarriedLocalPos), CarrierBox.transform.rotation * CarriedLocalRot);
             return;
         }
-        if (TransportBox != null)
-        {
-            Vector3 targetPosition = TransportBox.transform.TransformPoint(TransportLocalPos);
-            Quaternion targetRotation = TransportBox.transform.rotation * TransportLocalRot;
 
-            if (rb != null)
-            {
-                rb.position = targetPosition;
-                rb.rotation = targetRotation;
-            }
-            else
-            {
-                transform.SetPositionAndRotation(targetPosition, targetRotation);
-            }
-        }
+        TransportBox = null;
+
+        transform.position = exitWorldPos;
+        rb.position = exitWorldPos;
+
+        ApplyPhysicsState();
+
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        rb.AddForce(ejectImpulse, ForceMode.Impulse);
+        rb.AddTorque(Random.insideUnitSphere * 2f, ForceMode.Impulse);
     }
-    */
 }
