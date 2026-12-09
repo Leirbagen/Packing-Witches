@@ -114,8 +114,6 @@ MonoBehaviour:
   _CarriedLocalPos: {x: 0, y: 0, z: 0}
   _CarriedLocalRot: {x: 0, y: 0, z: 0, w: 0}
   _TransportBox: {fileID: 0}
-  _TransportLocalPos: {x: 0, y: 0, z: 0}
-  _TransportLocalRot: {x: 0, y: 0, z: 0, w: 0}
 --- !u!114 &3173024098741836008
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -131,6 +129,8 @@ MonoBehaviour:
   _IsGrabbed:
     RawValue: 0
   _CurrentHolder: {fileID: 0}
+  holdPositionOffset: {x: 0, y: 0, z: 0}
+  holdRotationOffset: {x: 0, y: 0, z: 0}
 --- !u!135 &3121621565163496678
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -178,7 +178,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 2
 --- !u!114 &4176721885057290848
 MonoBehaviour:
   m_ObjectHideFlags: 0

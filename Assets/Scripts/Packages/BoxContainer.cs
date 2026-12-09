@@ -14,7 +14,7 @@ public class BoxContainer : NetworkBehaviour, IInteractable
     [Header("Box Configuration")]
     public string boxName = "Small Box";
     public BoxSize size = BoxSize.Small;
-    
+
     [Networked, Capacity(20)]
     public NetworkLinkedList<int> PackedItemIDs => default;
     [Networked] public NetworkBool HasStamp { get; set; }
@@ -28,7 +28,21 @@ public class BoxContainer : NetworkBehaviour, IInteractable
     public int checkEveryTicks = 10;
     public Transform stampAnchor;
 
+    [Header("Transport Instability (Open Box)")]
+    public float safeSpeedThreshold = 6.5f;
+    public float safeTurnSpeedThreshold = 240f;
+    public float instabilityBuildRate = 0.85f;
+    public float instabilityDecayRate = 1.2f;
+    public float ejectCooldownSeconds = 0.7f;
+    public float ejectUpForce = 2.6f;
+    public float ejectOutForce = 1.6f;
+
     private List<PackableItem> carried = new List<PackableItem>();
+    private bool isTransporting;
+    private Vector3 lastBoxPos;
+    private Vector3 lastBoxForward;
+    private float instability;
+    private float ejectCooldown;
 
     public string GetInteractionPrompt()
     {
@@ -75,15 +89,7 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         playerGrab.RequestDrop();
         HasStamp = true;
         StampContent = stamp.Content;
-        Transform anchor;
-        if (stampAnchor != null)
-        {
-            anchor = stampAnchor;
-        }
-        else
-        {
-            anchor = transform;
-        }
+        Transform anchor = stampAnchor != null ? stampAnchor : transform;
         stamp.AttachToBox(anchor, Object);
     }
 
@@ -93,15 +99,20 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         {
             return;
         }
+
         BoxLid lid = GetComponent<BoxLid>();
-        if(lid != null && lid.IsClosed)
+        bool isClosed = lid != null && lid.IsClosed;
+
+        if (isTransporting && !isClosed)
+        {
+            UpdateTransportInstability();
+        }
+
+        if (isClosed || contentZone == null)
         {
             return;
         }
-        if (contentZone == null)
-        {
-            return;
-        }
+
         if (Runner.Tick % Mathf.Max(1, checkEveryTicks) != 0)
         {
             return;
@@ -110,15 +121,97 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         RefreshContents();
     }
 
-    public void RefreshContents()
+    private void UpdateTransportInstability()
+    {
+        float dt = Runner.DeltaTime;
+        if (dt <= 0f)
+        {
+            return;
+        }
+
+        Vector3 currentPos = transform.position;
+        Vector3 currentForward = transform.forward;
+
+        Vector3 horizontalDelta = currentPos - lastBoxPos;
+        horizontalDelta.y = 0f;
+        float speed = horizontalDelta.magnitude / dt;
+
+        float turnAngle = Vector3.Angle(lastBoxForward, currentForward);
+        float turnSpeed = turnAngle / dt;
+
+        lastBoxPos = currentPos;
+        lastBoxForward = currentForward;
+
+        if (ejectCooldown > 0f)
+        {
+            ejectCooldown -= dt;
+        }
+
+        if (carried.Count == 0)
+        {
+            instability = 0f;
+            return;
+        }
+
+        if (speed > safeSpeedThreshold || turnSpeed > safeTurnSpeedThreshold)
+        {
+            instability = Mathf.Min(1f, instability + instabilityBuildRate * dt);
+        }
+        else
+        {
+            instability = Mathf.Max(0f, instability - instabilityDecayRate * dt);
+        }
+
+        if (instability >= 1f && ejectCooldown <= 0f)
+        {
+            EjectRandomCarriedItem(horizontalDelta);
+        }
+    }
+
+    private void EjectRandomCarriedItem(Vector3 moveDelta)
+    {
+        carried.RemoveAll(item => item == null || item.TransportBox != Object);
+        if (carried.Count == 0)
+        {
+            instability = 0f;
+            return;
+        }
+
+        int index = Random.Range(0, carried.Count);
+        PackableItem itemToEject = carried[index];
+        carried.RemoveAt(index);
+
+        Vector3 exitPos = transform.position + Vector3.up * 0.45f;
+        if (contentZone != null)
+        {
+            Vector3 topLocal = contentZone.center + Vector3.up * (contentZone.size.y * 0.6f);
+            exitPos = contentZone.transform.TransformPoint(topLocal);
+        }
+
+        Vector3 pushDir = moveDelta.sqrMagnitude > 0.0001f
+            ? -moveDelta.normalized
+            : new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
+
+        Vector3 impulse = (Vector3.up * ejectUpForce) + (pushDir * ejectOutForce);
+        itemToEject.EjectFromBox(exitPos, impulse);
+
+        instability = 0.35f;
+        ejectCooldown = ejectCooldownSeconds;
+        RefreshContents();
+    }
+
+    public void RefreshContents(float extraHeight = 0f)
     {
         if (!HasStateAuthority || contentZone == null || ContentsLocked)
         {
             return;
         }
 
-        Vector3 center = contentZone.transform.TransformPoint(contentZone.center);
-        Vector3 halfExtents = Vector3.Scale(contentZone.size, contentZone.transform.lossyScale) * 0.5f;
+        Vector3 localCenter = contentZone.center + Vector3.up * (extraHeight * 0.5f);
+        Vector3 localSize = contentZone.size + Vector3.up * extraHeight;
+
+        Vector3 center = contentZone.transform.TransformPoint(localCenter);
+        Vector3 halfExtents = Vector3.Scale(localSize, contentZone.transform.lossyScale) * 0.5f;
         Collider[] hits = Physics.OverlapBox(center, halfExtents, contentZone.transform.rotation, itemLayer, QueryTriggerInteraction.Collide);
 
         HashSet<PackableItem> found = new HashSet<PackableItem>();
@@ -146,12 +239,27 @@ public class BoxContainer : NetworkBehaviour, IInteractable
             ids.Add(item.productData.id);
         }
 
+        if (isTransporting)
+        {
+            foreach (PackableItem item in carried)
+            {
+                if (item != null && item.TransportBox == Object && item.productData != null && !found.Contains(item))
+                {
+                    found.Add(item);
+                    ids.Add(item.productData.id);
+                }
+            }
+        }
+
         ids.Sort();
 
-        carried.Clear();
-        foreach (PackableItem item in found)
+        if (!isTransporting)
         {
-            carried.Add(item);
+            carried.Clear();
+            foreach (PackableItem item in found)
+            {
+                carried.Add(item);
+            }
         }
 
         if (SameContents(ids))
@@ -242,7 +350,14 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         {
             return;
         }
-        RefreshContents();
+
+        RefreshContents(0.25f);
+
+        isTransporting = true;
+        instability = 0f;
+        ejectCooldown = 0.35f;
+        lastBoxPos = transform.position;
+        lastBoxForward = transform.forward;
 
         foreach (PackableItem item in carried)
         {
@@ -260,6 +375,10 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         {
             return;
         }
+
+        isTransporting = false;
+        instability = 0f;
+
         foreach (PackableItem item in carried)
         {
             if (item == null)
@@ -269,5 +388,4 @@ public class BoxContainer : NetworkBehaviour, IInteractable
             item.StopTransport();
         }
     }
-
 }

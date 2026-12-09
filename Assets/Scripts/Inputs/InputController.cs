@@ -99,5 +99,6 @@ public class InputController : MonoBehaviour
         public const int PACK = 7;
         public const int REST = 8;
         public const int ROTATE = 9;
+        public const int ORDERS = 10; 
     }
 }
