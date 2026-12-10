@@ -148,11 +148,8 @@ public class PlayerController : NetworkBehaviour
             isWalking = true;
         }
 
-        if (HasStateAuthority)
-        {
-            IsSprinting = isRunning;
-            IsWalking = isWalking;
-        }
+        IsSprinting = isRunning;
+        IsWalking = isWalking;
 
         transform.rotation = Quaternion.Euler(0f, NetworkYaw, 0f);
     }
