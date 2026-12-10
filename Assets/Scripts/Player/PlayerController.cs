@@ -20,6 +20,7 @@ public class PlayerController : NetworkBehaviour
     [Networked] public float NetworkYaw { get; set; }
     [Networked] public NetworkBool IsWalking { get; set; }
     [Networked] private Vector2 LastMoveInput { get; set; }
+    [Networked] private NetworkBool LastRunInput { get; set; }
     [Networked] private int MissedInputTicks { get; set; }
 
     public Animator animator;
@@ -84,11 +85,12 @@ public class PlayerController : NetworkBehaviour
         {
             NetworkYaw = data.look.x;
             moveInput = data.move;
-            LastMoveInput = data.move;
-            MissedInputTicks = 0;
-
-            jumpPressed = data.buttons.IsSet(InputButton.jump);
             runPressed = data.buttons.IsSet(InputButton.run);
+            jumpPressed = data.buttons.IsSet(InputButton.jump);
+
+            LastMoveInput = moveInput;
+            LastRunInput = runPressed;
+            MissedInputTicks = 0;
         }
         else
         {
@@ -96,10 +98,12 @@ public class PlayerController : NetworkBehaviour
             if (MissedInputTicks <= 3)
             {
                 moveInput = LastMoveInput;
+                runPressed = LastRunInput;
             }
             else
             {
                 LastMoveInput = Vector2.zero;
+                LastRunInput = false;
             }
         }
 
