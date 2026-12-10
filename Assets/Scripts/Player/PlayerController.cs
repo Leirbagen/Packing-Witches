@@ -41,24 +41,23 @@ public class PlayerController : NetworkBehaviour
     {
         base.Spawned();
 
-        if (cameraLook != null)
+        if (HasInputAuthority)
         {
-            Camera camComponent = cameraLook.GetComponent<Camera>();
-            AudioListener audioListener = cameraLook.GetComponent<AudioListener>();
-
-            if (camComponent != null)
+            CameraController sceneCamera = FindFirstObjectByType<CameraController>();
+            if (sceneCamera != null && cameraLook != null)
             {
-                camComponent.enabled = HasInputAuthority;
-            }
+                sceneCamera.SetTarget(transform, cameraLook.transform);
 
-            if (audioListener != null)
-            {
-                audioListener.enabled = HasInputAuthority;
-            }
+                PlayerInteractor interactor = GetComponent<PlayerInteractor>();
+                if (interactor == null)
+                {
+                    interactor = GetComponentInChildren<PlayerInteractor>();
+                }
 
-            if (HasInputAuthority)
-            {
-                cameraLook.tag = "MainCamera";
+                if (interactor != null)
+                {
+                    interactor.cameraTransform = sceneCamera.transform;
+                }
             }
         }
 

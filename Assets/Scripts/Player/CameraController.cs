@@ -1,49 +1,31 @@
-using Fusion;
 using UnityEngine;
 
 [DefaultExecutionOrder(1000)]
-public class CameraController : NetworkBehaviour
+public class CameraController : MonoBehaviour
 {
-    public Transform playerBody;
+    private Transform playerBody;
+    private Transform cameraAnchor;
 
-    public override void Spawned()
+    public void SetTarget(Transform body, Transform anchor)
     {
-        if (HasInputAuthority)
-        {
-            Cursor.visible = false;
-            Cursor.lockState = CursorLockMode.Locked;
-        }
-    }
+        playerBody = body;
+        cameraAnchor = anchor;
 
-    public override void Render()
-    {
-        ApplyCameraLook();
+        Cursor.visible = false;
+        Cursor.lockState = CursorLockMode.Locked;
     }
 
     private void LateUpdate()
     {
-        ApplyCameraLook();
-    }
-
-    private void ApplyCameraLook()
-    {
-        if (Object == null || !Object.IsValid || !HasInputAuthority)
-        {
-            return;
-        }
-
-        if (BasicSpawner.Instance == null)
+        if (playerBody == null || cameraAnchor == null || BasicSpawner.Instance == null)
         {
             return;
         }
 
         Vector2 look = BasicSpawner.Instance.CurrentCameraLook;
+        Quaternion yawOnly = Quaternion.Euler(0f, look.x, 0f);
 
-        if (playerBody != null)
-        {
-            playerBody.rotation = Quaternion.Euler(0f, look.x, 0f);
-        }
-
-        transform.localRotation = Quaternion.Euler(look.y, 0f, 0f);
+        transform.position = playerBody.position + (yawOnly * cameraAnchor.localPosition);
+        transform.rotation = Quaternion.Euler(look.y, look.x, 0f);
     }
 }
