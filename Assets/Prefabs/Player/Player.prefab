@@ -1841,13 +1841,13 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 1.85
+  m_Height: 2
   m_Radius: 0.35
   m_SlopeLimit: 45
   m_StepOffset: 0.2
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.92, z: -0.06}
+  m_Center: {x: 0, y: 0.99, z: -0.06}
 --- !u!114 &181883619528980028
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1866,7 +1866,7 @@ MonoBehaviour:
   acceleration: 20
   braking: 30
   maxSpeed: 2
-  rotationSpeed: 15
+  rotationSpeed: 0
 --- !u!114 &3825464125575171725
 MonoBehaviour:
   m_ObjectHideFlags: 0
