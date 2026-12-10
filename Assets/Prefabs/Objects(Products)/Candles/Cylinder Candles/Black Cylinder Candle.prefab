@@ -164,6 +164,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   productData: {fileID: 11400000, guid: 2e2f7dc0472589c429acba26632b1f27, type: 2}
+  wobblePositionStrength: 0.008
+  wobbleMaxOffset: 0.03
+  wobbleTiltStrength: 6
+  wobbleSmoothSpeed: 12
+  clampMarginXZ: 0.22
+  clampMarginY: 0.28
   _CarrierBox: {fileID: 0}
   _CarriedLocalPos: {x: 0, y: 0, z: 0}
   _CarriedLocalRot: {x: 0, y: 0, z: 0, w: 0}
@@ -195,9 +201,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3188713854254984483}
   serializedVersion: 5
-  m_Mass: 1
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 0.5
+  m_LinearDamping: 0.5
+  m_AngularDamping: 2
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
