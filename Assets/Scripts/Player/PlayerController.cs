@@ -84,8 +84,13 @@ public class PlayerController : NetworkBehaviour
             Quaternion yawRotation = Quaternion.Euler(0f, NetworkYaw, 0f);
             Vector3 cameraForward = yawRotation * Vector3.forward;
             Vector3 cameraRight = yawRotation * Vector3.right;
+
             moveDirection = (cameraRight * data.move.x) + (cameraForward * data.move.y);
-            moveDirection.Normalize();
+            if (moveDirection.sqrMagnitude > 1f)
+            {
+                moveDirection.Normalize();
+            }
+
             jumpPressed = data.buttons.IsSet(InputButton.jump);
             runPressed = data.buttons.IsSet(InputButton.run);
         }
@@ -101,37 +106,6 @@ public class PlayerController : NetworkBehaviour
             characterController.maxSpeed = velocity;
         }
 
-        if (moveDirection.sqrMagnitude < 0.01f)
-        {
-            characterController.Velocity = new Vector3(0f, characterController.Velocity.y, 0f);
-        }
-
-        characterController.Move(moveDirection);
-
-        if (!jumpPressed && characterController.Velocity.y > characterController.jumpImpulse)
-        {
-            characterController.Velocity = new Vector3(characterController.Velocity.x, 0f, characterController.Velocity.z);
-        }
-
-        UpdateStamina(isRunning);
-
-        bool isWalking = false;
-
-        if (moveDirection.sqrMagnitude > 0.01f && characterController.Grounded)
-        {
-            isWalking = true;
-        }
-        else
-        {
-            isWalking = false;
-        }
-
-        if (HasStateAuthority)
-        {
-            IsSprinting = isRunning;
-            IsWalking = isWalking;
-        }
-
         if (jumpPressed && characterController.Grounded)
         {
             characterController.Jump();
@@ -141,12 +115,32 @@ public class PlayerController : NetworkBehaviour
             }
         }
 
+        characterController.Move(moveDirection);
+
+        UpdateStamina(isRunning);
+
+        bool isWalking = false;
+
+        if (moveDirection.sqrMagnitude > 0.01f && characterController.Grounded)
+        {
+            isWalking = true;
+        }
+
+        if (HasStateAuthority)
+        {
+            IsSprinting = isRunning;
+            IsWalking = isWalking;
+        }
+
         transform.rotation = Quaternion.Euler(0f, NetworkYaw, 0f);
     }
 
     public override void Render()
     {
-        animator.SetBool("walking", IsWalking);
+        if (animator != null)
+        {
+            animator.SetBool("walking", IsWalking);
+        }
     }
 
     private void UpdateStamina(bool isRunning)
