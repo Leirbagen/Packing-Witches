@@ -2,18 +2,19 @@ using Fusion;
 using TMPro;
 using UnityEngine;
 
+[System.Serializable]
+public class PlayerPalette
+{
+    public Color labelColor = Color.white;
+    public Color[] partColors;
+}
+
 public class PlayerIdentity : NetworkBehaviour
 {
     public Renderer[] playerRenderers;
     public TMP_Text nameLabel;
 
-    public Color[] playerColors = new Color[]
-    {
-        Color.red,
-        Color.blue, 
-        Color.green, 
-        Color.yellow  
-    };
+    public PlayerPalette[] playerPalettes = new PlayerPalette[4];
 
     [Networked] public int PlayerIndex { get; set; } = -1;
 
@@ -36,7 +37,7 @@ public class PlayerIdentity : NetworkBehaviour
     {
         PlayerIdentity[] allPlayers = FindObjectsByType<PlayerIdentity>(FindObjectsSortMode.None);
 
-        for (int candidate = 0; candidate < playerColors.Length; candidate++)
+        for (int candidate = 0; candidate < playerPalettes.Length; candidate++)
         {
             bool isTaken = false;
             for (int i = 0; i < allPlayers.Length; i++)
@@ -70,16 +71,24 @@ public class PlayerIdentity : NetworkBehaviour
 
     private void ApplyIdentity(int index)
     {
-        int colorIdx = index % playerColors.Length;
-        Color assignedColor = playerColors[colorIdx];
+        int paletteIdx = index % playerPalettes.Length;
+        PlayerPalette palette = playerPalettes[paletteIdx];
+
+        nameLabel.text = $"Player {index + 1}";
+        nameLabel.color = palette.labelColor;
+
+        if (index == 0)
+        {
+            return;
+        }
 
         for (int i = 0; i < playerRenderers.Length; i++)
         {
-            playerRenderers[i].material.color = assignedColor;
+            if (i < palette.partColors.Length)
+            {
+                playerRenderers[i].material.color = palette.partColors[i];
+            }
         }
-
-        nameLabel.text = $"Player {index + 1}";
-        nameLabel.color = assignedColor;
     }
 
     private void LateUpdate()

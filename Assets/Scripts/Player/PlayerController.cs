@@ -18,6 +18,9 @@ public class PlayerController : NetworkBehaviour
     [Networked] private TickTimer regenTimer { get; set; }
     [Networked] public NetworkBool IsSprinting { get; set; }
     [Networked] public float NetworkYaw { get; set; }
+    [Networked] public NetworkBool IsWalking { get; set; }
+
+    public Animator animator;
 
     public float StaminaNormalized => Stamina / Mathf.Max(1f, maxStamina);
     public AudioSource playerAudio;
@@ -112,9 +115,21 @@ public class PlayerController : NetworkBehaviour
 
         UpdateStamina(isRunning);
 
+        bool isWalking = false;
+
+        if (moveDirection.sqrMagnitude > 0.01f && characterController.Grounded)
+        {
+            isWalking = true;
+        }
+        else
+        {
+            isWalking = false;
+        }
+
         if (HasStateAuthority)
         {
             IsSprinting = isRunning;
+            IsWalking = isWalking;
         }
 
         if (jumpPressed && characterController.Grounded)
@@ -127,6 +142,11 @@ public class PlayerController : NetworkBehaviour
         }
 
         transform.rotation = Quaternion.Euler(0f, NetworkYaw, 0f);
+    }
+
+    public override void Render()
+    {
+        animator.SetBool("walking", IsWalking);
     }
 
     private void UpdateStamina(bool isRunning)
