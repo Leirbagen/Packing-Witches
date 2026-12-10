@@ -11,6 +11,14 @@ public class Stamp : NetworkBehaviour
     [Networked, OnChangedRender(nameof(OnParentBoxChanged))]
     public NetworkObject ParentBox { get; set; }
 
+    public override void Spawned()
+    {
+        if (IsAttached && ParentBox != null && !HasStateAuthority)
+        {
+            OnParentBoxChanged();
+        }
+    }
+
     public void SetContent(string content)
     {
         if (!HasStateAuthority)
