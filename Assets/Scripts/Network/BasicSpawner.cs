@@ -9,14 +9,12 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
 {
     [SerializeField] private int sceneIndex = 2;
     [SerializeField] private NetworkPrefabRef _playerPrefab;
-    [SerializeField] private float sensibility = 120f;
+    [SerializeField] private float sensibility = 2f;
     [SerializeField] private float initialYaw = 0f;
     [SerializeField] private float lookLockDuration = 3f;
 
     private float lookLockTimer;
     public string CurrentRoomCode { get; private set; }
-
-    //public CustomGameType CurrentGameType { get; private set; }
 
     private Dictionary<PlayerRef, NetworkObject> _spawnedCharacters = new Dictionary<PlayerRef, NetworkObject>();
 
@@ -36,8 +34,8 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
             }
             else if (Cursor.lockState == CursorLockMode.Locked)
             {
-                float lookX = InputController.Instance.GetAxis(InputController.Input.MOUSE_X) * sensibility * Time.deltaTime;
-                float lookY = InputController.Instance.GetAxis(InputController.Input.MOUSE_Y) * sensibility * Time.deltaTime;
+                float lookX = InputController.Instance.GetAxis(InputController.Input.MOUSE_X) * sensibility;
+                float lookY = InputController.Instance.GetAxis(InputController.Input.MOUSE_Y) * sensibility;
 
                 absoluteCameraLook.x += lookX;
                 absoluteCameraLook.y -= lookY;
@@ -61,10 +59,6 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
     {
         if (runner.IsServer)
         {
-            /*
-            Transform point = PlayerSpawnManager.Instance.GetRandomSpawnPoint();
-            NetworkObject networkPlayerObject = runner.Spawn(_playerPrefab, point.position, point.rotation, player);
-            */
             Vector3 spawnPosition = new Vector3((player.RawEncoded % runner.Config.Simulation.PlayerCount) * 3, 1, 0);
             NetworkObject networkPlayerObject = runner.Spawn(_playerPrefab, spawnPosition, Quaternion.identity, player);
             _spawnedCharacters.Add(player, networkPlayerObject);
@@ -82,7 +76,10 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
 
     void INetworkRunnerCallbacks.OnInput(NetworkRunner runner, NetworkInput input)
     {
-        if (InputController.Instance == null) return;
+        if (InputController.Instance == null)
+        {
+            return;
+        }
 
         var data = new NetworkInputData();
         float movX = InputController.Instance.GetAxis(InputController.Input.MOVEMENT_X);
@@ -101,9 +98,13 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
     }
 
     void INetworkRunnerCallbacks.OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
+
     void INetworkRunnerCallbacks.OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
     {
-        if (runner != null && runner.gameObject != null) Destroy(runner.gameObject);
+        if (runner != null && runner.gameObject != null)
+        {
+            Destroy(runner.gameObject);
+        }
         _runner = null;
         _spawnedCharacters.Clear();
         InputController.Instance.ChangeGameMode(InputMode.Menu);
@@ -117,10 +118,12 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
     void INetworkRunnerCallbacks.OnSessionListUpdated(NetworkRunner runner, List<SessionInfo> sessionList) { }
     void INetworkRunnerCallbacks.OnCustomAuthenticationResponse(NetworkRunner runner, Dictionary<string, object> data) { }
     void INetworkRunnerCallbacks.OnHostMigration(NetworkRunner runner, HostMigrationToken hostMigrationToken) { }
+
     void INetworkRunnerCallbacks.OnSceneLoadDone(NetworkRunner runner)
     {
         ResetCameraLook();
     }
+
     void INetworkRunnerCallbacks.OnSceneLoadStart(NetworkRunner runner) { }
     void INetworkRunnerCallbacks.OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }
     void INetworkRunnerCallbacks.OnObjectEnterAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }
@@ -140,10 +143,18 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
 
     async void StartGame(GameMode mode, string roomCode, int sceneToLoad, string regionCode = "")
     {
-        if (_runner != null) return;
+        if (_runner != null)
+        {
+            return;
+        }
 
         CurrentRoomCode = roomCode;
-        Debug.Log("joining to: " + CurrentRoomCode + " in region: " + (string.IsNullOrEmpty(regionCode) ? "Auto" : regionCode));
+        string regionLabel = "Auto";
+        if (!string.IsNullOrEmpty(regionCode))
+        {
+            regionLabel = regionCode;
+        }
+        Debug.Log("joining to: " + CurrentRoomCode + " in region: " + regionLabel);
 
         GameObject runnerObj = new GameObject("NetworkRunner_Instance");
         DontDestroyOnLoad(runnerObj);
@@ -160,16 +171,14 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         var sessionProps = new Dictionary<string, SessionProperty>();
-
         var customSettings = Fusion.Photon.Realtime.PhotonAppSettings.Global.AppSettings;
-
         customSettings.FixedRegion = regionCode;
 
         var result = await _runner.StartGame(new StartGameArgs()
         {
             GameMode = mode,
             SessionName = roomCode,
-            Scene = sceneInfo, // instead of scene
+            Scene = sceneInfo,
             SessionProperties = sessionProps,
             SceneManager = runnerObj.AddComponent<NetworkSceneManagerDefault>(),
             PlayerCount = 4,
@@ -178,11 +187,15 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
 
         if (!result.Ok)
         {
-            Debug.LogWarning($"Couldnt connect to:  '{roomCode}'. Reason: {result.ShutdownReason}");
-            if (runnerObj != null) Destroy(runnerObj);
+            Debug.LogWarning($"Couldnt connect to: '{roomCode}'. Reason: {result.ShutdownReason}");
+            if (runnerObj != null)
+            {
+                Destroy(runnerObj);
+            }
             _runner = null;
             return;
         }
+
         ResetCameraLook();
         InputController.Instance.ChangeGameMode(InputMode.Gameplay);
     }
@@ -192,8 +205,14 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
         string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         string numbers = "1234567890";
         string code = "";
-        for (int i = 0; i < 2; i++) code += letters[UnityEngine.Random.Range(0, letters.Length)];
-        for (int i = 0; i < 2; i++) code += numbers[UnityEngine.Random.Range(0, numbers.Length)];
+        for (int i = 0; i < 2; i++)
+        {
+            code += letters[UnityEngine.Random.Range(0, letters.Length)];
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            code += numbers[UnityEngine.Random.Range(0, numbers.Length)];
+        }
         return code;
     }
 
@@ -201,9 +220,13 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
     {
         string code = GenerateRoomCode();
         StartGame(GameMode.Host, code, sceneToLoad, regionCode);
-        string nombreRegion = string.IsNullOrEmpty(regionCode) ? "Auto" : regionCode;
+        string nombreRegion = "Auto";
+        if (!string.IsNullOrEmpty(regionCode))
+        {
+            nombreRegion = regionCode;
+        }
         Debug.Log("match code: " + code);
-        Debug.Log(" Region:" + nombreRegion);
+        Debug.Log("Region: " + nombreRegion);
     }
 
     public void JoinGame(string code, string regionCode = "")
@@ -213,6 +236,6 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
 
     public void StartSinglePlayer(int sceneToLoad)
     {
-        StartGame(GameMode.Single, "Offline", sceneToLoad, ""); 
+        StartGame(GameMode.Single, "Offline", sceneToLoad, "");
     }
 }

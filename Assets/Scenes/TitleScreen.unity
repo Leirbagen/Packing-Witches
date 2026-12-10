@@ -411,7 +411,7 @@ MonoBehaviour:
   sceneIndex: 0
   _playerPrefab:
     RawGuidValue: ad0f3540f261e1b42bcd12ef10d196f6
-  sensibility: 105
+  sensibility: 0.3
   initialYaw: 0
   lookLockDuration: 0.5
 --- !u!4 &252252860

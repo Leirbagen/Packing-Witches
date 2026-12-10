@@ -19,6 +19,8 @@ public class PlayerController : NetworkBehaviour
     [Networked] public NetworkBool IsSprinting { get; set; }
     [Networked] public float NetworkYaw { get; set; }
     [Networked] public NetworkBool IsWalking { get; set; }
+    [Networked] private Vector2 LastMoveInput { get; set; }
+    [Networked] private int MissedInputTicks { get; set; }
 
     public Animator animator;
 
@@ -30,8 +32,8 @@ public class PlayerController : NetworkBehaviour
     private void Awake()
     {
         characterController = GetComponent<NetworkCharacterController>();
-        characterController.acceleration = 100f;
-        characterController.braking = 100f;
+        characterController.acceleration = 60f;
+        characterController.braking = 40f;
     }
 
     public override void Spawned()
@@ -74,25 +76,41 @@ public class PlayerController : NetworkBehaviour
             return;
         }
 
-        Vector3 moveDirection = Vector3.zero;
+        Vector2 moveInput = Vector2.zero;
         bool jumpPressed = false;
         bool runPressed = false;
 
         if (GetInput(out NetworkInputData data))
         {
             NetworkYaw = data.look.x;
-            Quaternion yawRotation = Quaternion.Euler(0f, NetworkYaw, 0f);
-            Vector3 cameraForward = yawRotation * Vector3.forward;
-            Vector3 cameraRight = yawRotation * Vector3.right;
-
-            moveDirection = (cameraRight * data.move.x) + (cameraForward * data.move.y);
-            if (moveDirection.sqrMagnitude > 1f)
-            {
-                moveDirection.Normalize();
-            }
+            moveInput = data.move;
+            LastMoveInput = data.move;
+            MissedInputTicks = 0;
 
             jumpPressed = data.buttons.IsSet(InputButton.jump);
             runPressed = data.buttons.IsSet(InputButton.run);
+        }
+        else
+        {
+            MissedInputTicks++;
+            if (MissedInputTicks <= 3)
+            {
+                moveInput = LastMoveInput;
+            }
+            else
+            {
+                LastMoveInput = Vector2.zero;
+            }
+        }
+
+        Quaternion yawRotation = Quaternion.Euler(0f, NetworkYaw, 0f);
+        Vector3 cameraForward = yawRotation * Vector3.forward;
+        Vector3 cameraRight = yawRotation * Vector3.right;
+
+        Vector3 moveDirection = (cameraRight * moveInput.x) + (cameraForward * moveInput.y);
+        if (moveDirection.sqrMagnitude > 1f)
+        {
+            moveDirection.Normalize();
         }
 
         bool isRunning = runPressed && moveDirection.sqrMagnitude > 0.01f && !IsExhausted && Stamina > 0f;
