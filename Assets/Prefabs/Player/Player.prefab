@@ -1894,7 +1894,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9f146c26a88c10d48993ddb37ba296a3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BoxSealing
-  playerCamera: {fileID: 0}
   tape:
     binCount: 20
     lineTolerance: 0.12
@@ -1911,6 +1910,13 @@ MonoBehaviour:
   rotator:
     rotateSpeed: 90
     sendInterval: 0.05
+  dragger:
+    itemLayer:
+      serializedVersion: 2
+      m_Bits: 64
+    sendInterval: 0.04
+    edgeMargin: 0.05
+    liftAboveFloor: 0.25
 --- !u!1 &4315466441655795893
 GameObject:
   m_ObjectHideFlags: 0

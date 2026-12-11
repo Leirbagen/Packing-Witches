@@ -43,6 +43,12 @@ public class BoxContainer : NetworkBehaviour, IInteractable
     private Vector3 lastBoxForward;
     private float instability;
     private float ejectCooldown;
+    [SerializeField] private float dragGain = 15f;
+    [SerializeField] private float maxDragSpeed = 6f;
+    [SerializeField] private float dragTimeout = 0.5f;
+    private Rigidbody draggedRb;
+    private Vector3 dragTarget;
+    private float lastDragTime;
 
     public string GetInteractionPrompt()
     {
@@ -95,11 +101,15 @@ public class BoxContainer : NetworkBehaviour, IInteractable
 
     public override void FixedUpdateNetwork()
     {
-        if (!HasStateAuthority || ContentsLocked)
+        if (!HasStateAuthority)
         {
             return;
         }
-
+        ApplyDrag();
+        if (ContentsLocked)
+        {
+            return;
+        }
         BoxLid lid = GetComponent<BoxLid>();
         bool isClosed = lid != null && lid.IsClosed;
 
@@ -284,9 +294,7 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         {
             return;
         }
-
         RefreshContents();
-
         foreach (PackableItem item in carried)
         {
             if (item != null)
@@ -303,7 +311,6 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         {
             return false;
         }
-
         for (int i = 0; i < ids.Count; i++)
         {
             if (PackedItemIDs[i] != ids[i])
@@ -321,7 +328,6 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         {
             return playerGrab;
         }
-
         foreach (var grabber in FindObjectsByType<PlayerGrab>(FindObjectsSortMode.None))
         {
             if (grabber.Object != null && grabber.Object.InputAuthority == playerRef)
@@ -350,15 +356,12 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         {
             return;
         }
-
         RefreshContents(0.25f);
-
         isTransporting = true;
         instability = 0f;
         ejectCooldown = 0.35f;
         lastBoxPos = transform.position;
         lastBoxForward = transform.forward;
-
         foreach (PackableItem item in carried)
         {
             if (item == null)
@@ -387,5 +390,82 @@ public class BoxContainer : NetworkBehaviour, IInteractable
             }
             item.StopTransport();
         }
+    }
+
+    public void RequestDragMove(NetworkObject item, Vector3 target)
+    {
+        RPC_DragMove(item, target);
+    }
+
+    public void RequestDragEnd(NetworkObject item)
+    {
+        RPC_DragEnd(item);
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_DragMove(NetworkObject item, Vector3 target)
+    {
+        if (item == null || contentZone == null || ContentsLocked)
+        {
+            return;
+        }
+        BoxLid lid = GetComponent<BoxLid>();
+        if (lid != null && lid.IsClosed)
+        {
+            return;
+        }
+        Bounds b = contentZone.bounds;
+        if (draggedRb == null || draggedRb.gameObject != item.gameObject)
+        {
+            if (!item.TryGetComponent(out PackableItem packable) || !item.TryGetComponent(out Rigidbody rb))
+            {
+                return;
+            }
+            if (rb.isKinematic || !b.Contains(item.transform.position))
+            {
+                return;
+            }
+            GrabbableObject grabbable = item.GetComponent<GrabbableObject>();
+            if (grabbable != null && grabbable.IsGrabbed)
+            {
+                return;
+            }
+            draggedRb = rb;
+        }
+
+        target.x = Mathf.Clamp(target.x, b.min.x, b.max.x);
+        target.y = Mathf.Clamp(target.y, b.min.y, b.max.y);
+        target.z = Mathf.Clamp(target.z, b.min.z, b.max.z);
+        dragTarget = target;
+        lastDragTime = Time.time;
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_DragEnd(NetworkObject item)
+    {
+        if (draggedRb != null && item != null && draggedRb.gameObject == item.gameObject)
+        {
+            draggedRb.linearVelocity = draggedRb.linearVelocity * 0.2f;
+            draggedRb = null;
+        }
+    }
+
+    private void ApplyDrag()
+    {
+        if (draggedRb == null)
+        {
+            return;
+        }
+        BoxLid lid = GetComponent<BoxLid>();
+        bool closed = lid != null && lid.IsClosed;
+        bool timedOut = Time.time - lastDragTime > dragTimeout;
+        if (closed || ContentsLocked || timedOut || draggedRb.isKinematic)
+        {
+            draggedRb = null;
+            return;
+        }
+        Vector3 toTarget = dragTarget - draggedRb.position;
+        draggedRb.linearVelocity = Vector3.ClampMagnitude(toTarget * dragGain, maxDragSpeed);
+        draggedRb.angularVelocity = Vector3.zero;
     }
 }

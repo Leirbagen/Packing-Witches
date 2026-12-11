@@ -41,7 +41,7 @@ public class PackingTableView : MonoBehaviour
     {
         if (BoxSealing.Current != null)
         {
-            BoxSealing.Current.CloseBox();
+            BoxSealing.Current.ToggleBox();
         }
     }
 

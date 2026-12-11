@@ -25,7 +25,7 @@ public class BoxRotator
         {
             input = 1f;
         }
-        if (Input.GetKey(KeyCode.Q)) //change for the rewired option
+        if (Input.GetKey(KeyCode.Q)) //change for the rewired option and create their own map for thsi mode
         {
             input = -1f;
         }

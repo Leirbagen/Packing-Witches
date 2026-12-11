@@ -4,6 +4,27 @@ using UnityEngine;
 public class PlayerInteractor : NetworkBehaviour
 {
     public Transform cameraTransform;
+    public Camera PlayerCamera
+    {
+        get
+        {
+            if (cameraTransform == null)
+            {
+                return null;
+            }
+            Camera camera = cameraTransform.GetComponent<Camera>();
+            if (camera != null)
+            {
+                return camera;
+            }
+            camera = cameraTransform.GetComponentInChildren<Camera>();
+            if (camera != null)
+            {
+                return camera;
+            }
+            return null;
+        }
+    }
     public float interactionDistance = 3f;
     public LayerMask interactableLayer;
 

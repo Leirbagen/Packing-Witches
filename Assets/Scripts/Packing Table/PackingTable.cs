@@ -49,7 +49,6 @@ public class PackingTable : NetworkBehaviour, IInteractable
         {
             return;
         }
-
         if (localGrab.IsHolding && localGrab.HeldObject != null)
         {
             if (localGrab.HeldObject.TryGetComponent(out BoxContainer held))
@@ -58,18 +57,23 @@ public class PackingTable : NetworkBehaviour, IInteractable
             }
             return;
         }
-
         BoxContainer box = slot.FindBox();
         if (box == null)
         {
             return;
         }
-
         BoxSealing sealing = localGrab.GetComponentInParent<BoxSealing>();
-        if (sealing != null)
+        if (sealing == null)
         {
-            sealing.Begin(this, box);
+            sealing = localGrab.GetComponentInChildren<BoxSealing>();
         }
+        PlayerInteractor playerInteractor = localGrab.GetComponentInParent<PlayerInteractor>();
+        if (playerInteractor == null)
+        {
+            playerInteractor = localGrab.GetComponentInChildren<PlayerInteractor>();
+        }
+        Camera playerCamera = playerInteractor.PlayerCamera;
+        sealing.Begin(this, box, playerCamera);
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]

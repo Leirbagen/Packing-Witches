@@ -119,4 +119,18 @@ public class BoxLid : NetworkBehaviour
             rb.angularVelocity = Vector3.zero;
         }
     }
+
+    public void RequestOpen()
+    {
+        RPC_Open();
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_Open()
+    {
+        if (IsClosed && !IsSealed)
+        {
+            IsClosed = false;
+        }
+    }
 }

@@ -693,6 +693,9 @@ MonoBehaviour:
   ejectCooldownSeconds: 0.7
   ejectUpForce: 2.6
   ejectOutForce: 1.6
+  dragGain: 15
+  maxDragSpeed: 6
+  dragTimeout: 0.5
 --- !u!114 &-8425671465947529421
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1352,6 +1355,10 @@ PrefabInstance:
     - target: {fileID: 6899065637859063183, guid: 02fc79fd7df4b4d4bbea296673c6b36f, type: 3}
       propertyPath: m_Name
       value: Caja.001
+      objectReference: {fileID: 0}
+    - target: {fileID: 6899065637859063183, guid: 02fc79fd7df4b4d4bbea296673c6b36f, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7297726460829530971, guid: 02fc79fd7df4b4d4bbea296673c6b36f, type: 3}
       propertyPath: m_LocalScale.x

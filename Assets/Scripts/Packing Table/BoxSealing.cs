@@ -5,17 +5,18 @@ public class BoxSealing : MonoBehaviour
 {
     public static bool IsActive { get; private set; }
     public static BoxSealing Current { get; private set; }
-    [SerializeField] private Camera playerCamera;
+    private Camera playerCamera;
     [SerializeField] private TapeDrawer tape = new TapeDrawer();
     [SerializeField] private OrbitCamera orbit = new OrbitCamera();
     [SerializeField] private BoxRotator rotator = new BoxRotator();
+    [SerializeField] private ItemDragger dragger = new ItemDragger();
     private PackingTable table;
     private BoxContainer box;
     private BoxLid lid;
 
-    public void Begin(PackingTable packingTable, BoxContainer target)
+    public void Begin(PackingTable packingTable, BoxContainer target, Camera localCamera)
     {
-        if (IsActive || packingTable == null || target == null)
+        if (IsActive || packingTable == null || target == null || localCamera == null)
         {
             return;
         }
@@ -24,10 +25,12 @@ public class BoxSealing : MonoBehaviour
         {
             return;
         }
+        playerCamera = localCamera;
         table = packingTable;
         box = target;
         lid = targetLid;
         tape.Reset();
+        dragger.Reset();
         rotator.Reset();
         IsActive = true;
         Current = this;
@@ -40,9 +43,22 @@ public class BoxSealing : MonoBehaviour
         InputController.Instance.ChangeGameMode(InputMode.Menu);
     }
 
-    public void CloseBox()
+    public void ToggleBox()
     {
-        if (lid != null && !lid.IsClosed)
+        if (lid == null || lid.IsSealed)
+        {
+            return;
+        }
+
+        dragger.Release(box);
+
+        if (lid.IsClosed)
+        {
+            tape.Reset();
+            lid.SetLocalTapeProgress(0f);
+            lid.RequestOpen();
+        }
+        else
         {
             lid.RequestClose();
         }
@@ -54,20 +70,28 @@ public class BoxSealing : MonoBehaviour
         {
             return;
         }
-
-        if (Input.GetKeyDown(KeyCode.Escape)) //change for the rewired option
+        if (Input.GetKeyDown(KeyCode.Escape))
         {
             End();
             return;
         }
-
+        Camera tableCamera = table.View.topCamera;
+        if (lid != null && !lid.IsSealed)
+        {
+            orbit.Tick(tableCamera.transform);
+            rotator.Tick(lid);
+        }
         if (lid != null && lid.IsSealed)
         {
-            orbit.Tick(table.View.topCamera.transform);
-            rotator.Tick(lid);
+            dragger.Release(box);
             return;
         }
-
+        if (lid != null && !lid.IsClosed)
+        {
+            dragger.Tick(tableCamera, box);
+            return;
+        }
+        dragger.Release(box);
         UpdateTaping();
     }
 
@@ -133,6 +157,7 @@ public class BoxSealing : MonoBehaviour
         InputController.Instance.ChangeGameMode(InputMode.Gameplay);
         IsActive = false;
         Current = null;
+        dragger.Release(box);
         box = null;
         lid = null;
         table = null;
