@@ -7,10 +7,15 @@ public class PackingTableView : MonoBehaviour
     public GameObject panel;
     public LayerMask tapeLayer;
 
+    [Header("Gameplay HUD to Hide")]
+    [SerializeField] private GameObject[] hudObjectsToHide;
+
     public void Show()
     {
         topCamera.gameObject.SetActive(true);
         topCamera.enabled = true;
+
+        SetGameplayHudVisible(false);
 
         if (panel != null)
         {
@@ -27,6 +32,8 @@ public class PackingTableView : MonoBehaviour
         topCamera.enabled = false;
         topCamera.gameObject.SetActive(false);
 
+        SetGameplayHudVisible(true);
+
         if (panel != null)
         {
             panel.SetActive(false);
@@ -34,6 +41,22 @@ public class PackingTableView : MonoBehaviour
         if (tapeObject != null)
         {
             tapeObject.SetActive(false);
+        }
+    }
+
+    private void SetGameplayHudVisible(bool visible)
+    {
+        if (hudObjectsToHide == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < hudObjectsToHide.Length; i++)
+        {
+            if (hudObjectsToHide[i] != null)
+            {
+                hudObjectsToHide[i].SetActive(visible);
+            }
         }
     }
 

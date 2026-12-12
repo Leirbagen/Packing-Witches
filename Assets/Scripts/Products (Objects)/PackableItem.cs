@@ -24,6 +24,9 @@ public class PackableItem : NetworkBehaviour
     [Networked] public Vector3 TransportLocalPos { get; set; }
     [Networked] public Quaternion TransportLocalRot { get; set; }
 
+    [Networked, OnChangedRender(nameof(OnAttachmentChanged))]
+    public NetworkBool IsInPackingMode { get; set; }
+
     private Rigidbody rb;
     private Collider[] colliders;
 
@@ -36,6 +39,11 @@ public class PackableItem : NetworkBehaviour
     {
         rb = GetComponent<Rigidbody>();
         colliders = GetComponentsInChildren<Collider>(true);
+    }
+
+    public override void Spawned()
+    {
+        ApplyPhysicsState();
     }
 
     public override void FixedUpdateNetwork()
@@ -120,7 +128,7 @@ public class PackableItem : NetworkBehaviour
 
     private void OnAttachmentChanged()
     {
-        bool shouldShowPrompt = CarrierBox == null;
+        bool shouldShowPrompt = CarrierBox == null && !IsInPackingMode;
         WorldPromptUI[] prompts = GetComponentsInChildren<WorldPromptUI>(true);
         foreach (WorldPromptUI prompt in prompts)
         {
@@ -136,7 +144,8 @@ public class PackableItem : NetworkBehaviour
 
     private void ApplyPhysicsState()
     {
-        bool isAttached = CarrierBox != null || TransportBox != null;
+        bool isPacked = CarrierBox != null;
+        bool isAttached = isPacked || TransportBox != null;
 
         if (colliders != null)
         {
@@ -161,21 +170,35 @@ public class PackableItem : NetworkBehaviour
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
             }
+            rb.constraints = RigidbodyConstraints.None;
             rb.isKinematic = true;
             rb.useGravity = false;
+            rb.detectCollisions = !isPacked;
+            return;
         }
-        else
-        {
-            GrabbableObject grabbable = GetComponent<GrabbableObject>();
-            if (grabbable != null && grabbable.IsGrabbed)
-            {
-                return;
-            }
 
+        rb.detectCollisions = true;
+
+        if (IsInPackingMode)
+        {
             rb.isKinematic = false;
             rb.useGravity = true;
-            rb.WakeUp();
+            rb.constraints = RigidbodyConstraints.FreezeRotation;
+            rb.angularVelocity = Vector3.zero;
+            return;
         }
+
+        rb.constraints = RigidbodyConstraints.None;
+
+        GrabbableObject grabbable = GetComponent<GrabbableObject>();
+        if (grabbable != null && grabbable.IsGrabbed)
+        {
+            return;
+        }
+
+        rb.isKinematic = false;
+        rb.useGravity = true;
+        rb.WakeUp();
     }
 
     private Vector3 ClampLocalPosInsideBox(NetworkObject box, Vector3 localPos)
@@ -200,6 +223,110 @@ public class PackableItem : NetworkBehaviour
         );
     }
 
+    public void MoveWithTransportBox(NetworkObject box, Vector3 targetBoxPos, Quaternion targetBoxRot)
+    {
+        if (!HasStateAuthority || box == null)
+        {
+            return;
+        }
+
+        Vector3 localPos = box.transform.InverseTransformPoint(transform.position);
+        localPos = ClampLocalPosInsideBox(box, localPos);
+        Quaternion localRot = Quaternion.Inverse(box.transform.rotation) * transform.rotation;
+
+        TransportLocalPos = localPos;
+        TransportLocalRot = localRot;
+
+        Vector3 worldPos = targetBoxPos + (targetBoxRot * localPos);
+        Quaternion worldRot = targetBoxRot * localRot;
+
+        transform.SetPositionAndRotation(worldPos, worldRot);
+        if (rb != null)
+        {
+            rb.position = worldPos;
+            rb.rotation = worldRot;
+        }
+    }
+
+    public void PlaceAtStagingPoint(Vector3 worldPos, Quaternion worldRot)
+    {
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        TransportBox = null;
+        CarrierBox = null;
+        IsInPackingMode = true;
+
+        transform.SetPositionAndRotation(worldPos, worldRot);
+
+        if (rb != null)
+        {
+            rb.position = worldPos;
+            rb.rotation = worldRot;
+            rb.detectCollisions = true;
+            rb.isKinematic = false;
+            rb.useGravity = true;
+            rb.constraints = RigidbodyConstraints.FreezeRotation;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.WakeUp();
+        }
+
+        if (TryGetComponent(out NetworkTransform netTransform))
+        {
+            netTransform.Teleport(worldPos, worldRot);
+        }
+
+        ApplyPhysicsState();
+    }
+
+    public void ExitPackingMode()
+    {
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        IsInPackingMode = false;
+        ApplyPhysicsState();
+    }
+
+    public void PlaceInsideBox(Vector3 worldPos, Quaternion worldRot)
+    {
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        TransportBox = null;
+        CarrierBox = null;
+        IsInPackingMode = false;
+
+        transform.SetPositionAndRotation(worldPos, worldRot);
+
+        if (rb != null)
+        {
+            rb.position = worldPos;
+            rb.rotation = worldRot;
+            rb.detectCollisions = true;
+            rb.constraints = RigidbodyConstraints.None;
+            rb.isKinematic = false;
+            rb.useGravity = true;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.WakeUp();
+        }
+
+        if (TryGetComponent(out NetworkTransform netTransform))
+        {
+            netTransform.Teleport(worldPos, worldRot);
+        }
+
+        ApplyPhysicsState();
+    }
+
     public void StartCarry(NetworkObject box)
     {
         if (!HasStateAuthority || box == null || rb == null || CarrierBox != null)
@@ -207,6 +334,7 @@ public class PackableItem : NetworkBehaviour
             return;
         }
 
+        IsInPackingMode = false;
         TransportBox = null;
         Vector3 localPos = box.transform.InverseTransformPoint(transform.position);
         CarriedLocalPos = ClampLocalPosInsideBox(box, localPos);
@@ -239,6 +367,7 @@ public class PackableItem : NetworkBehaviour
             return;
         }
 
+        IsInPackingMode = false;
         Vector3 localPos = box.transform.InverseTransformPoint(transform.position);
         TransportLocalPos = ClampLocalPosInsideBox(box, localPos);
         TransportLocalRot = Quaternion.Inverse(box.transform.rotation) * transform.rotation;
@@ -290,6 +419,7 @@ public class PackableItem : NetworkBehaviour
             return;
         }
 
+        IsInPackingMode = false;
         TransportBox = null;
 
         transform.position = exitWorldPos;

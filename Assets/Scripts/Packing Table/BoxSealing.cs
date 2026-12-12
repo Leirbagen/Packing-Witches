@@ -10,6 +10,7 @@ public class BoxSealing : MonoBehaviour
     [SerializeField] private OrbitCamera orbit = new OrbitCamera();
     [SerializeField] private BoxRotator rotator = new BoxRotator();
     [SerializeField] private ItemDragger dragger = new ItemDragger();
+    [SerializeField] private PackingCursor cursor = new PackingCursor();
     private PackingTable table;
     private BoxContainer box;
     private BoxLid lid;
@@ -37,9 +38,11 @@ public class BoxSealing : MonoBehaviour
         SetWorldPromptsVisible(false);
         playerCamera.enabled = false;
         table.View.Show();
+        table.RequestUnpackToStaging(box);
         orbit.Begin(table.View.topCamera.transform, table.Slot.Position);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+        cursor.Begin();
         InputController.Instance.ChangeGameMode(InputMode.Menu);
     }
 
@@ -51,6 +54,8 @@ public class BoxSealing : MonoBehaviour
         }
 
         dragger.Release(box);
+        dragger.Reset();
+        cursor.Tick(false);
 
         if (lid.IsClosed)
         {
@@ -79,20 +84,28 @@ public class BoxSealing : MonoBehaviour
         if (lid != null && !lid.IsSealed)
         {
             orbit.Tick(tableCamera.transform);
-            rotator.Tick(lid);
+            if (!dragger.IsDragging)
+            {
+                rotator.Tick(lid);
+            }
         }
         if (lid != null && lid.IsSealed)
         {
             dragger.Release(box);
+            dragger.Reset();
+            cursor.Tick(false);
             return;
         }
         if (lid != null && !lid.IsClosed)
         {
             dragger.Tick(tableCamera, box);
+            cursor.Tick(dragger.IsDragging);
             return;
         }
         dragger.Release(box);
+        dragger.Reset();
         UpdateTaping();
+        cursor.Tick(tape.IsDragging);
     }
 
     private void UpdateTaping()
@@ -100,7 +113,7 @@ public class BoxSealing : MonoBehaviour
         Camera cam = table.View.topCamera;
         if (!tape.IsDragging)
         {
-            if (!Input.GetMouseButtonDown(0)) //rewired
+            if (!Input.GetMouseButtonDown(0))
             {
                 return;
             }
@@ -119,7 +132,7 @@ public class BoxSealing : MonoBehaviour
             return;
         }
 
-        if (!Input.GetMouseButton(0)) //rewired
+        if (!Input.GetMouseButton(0))
         {
             tape.StopStroke();
             return;
@@ -131,6 +144,7 @@ public class BoxSealing : MonoBehaviour
         if (completed)
         {
             lid.RequestSeal();
+            table.RequestLockBoxContents(box);
             tape.StopDrag();
         }
     }
@@ -141,16 +155,29 @@ public class BoxSealing : MonoBehaviour
         {
             return;
         }
-        if (lid != null && !lid.IsSealed)
+
+        bool isBoxSealed = lid != null && lid.IsSealed;
+
+        if (!isBoxSealed)
         {
-            lid.SetLocalTapeProgress(0f);
+            if (lid != null)
+            {
+                lid.SetLocalTapeProgress(0f);
+            }
+
+            if (table != null && box != null)
+            {
+                table.RequestRepackOnExit(box);
+            }
         }
+
         if (table != null)
         {
             orbit.Restore(table.View.topCamera.transform);
             table.View.Hide();
         }
 
+        cursor.Restore();
         playerCamera.enabled = true;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -158,9 +185,18 @@ public class BoxSealing : MonoBehaviour
         IsActive = false;
         Current = null;
         dragger.Release(box);
+        dragger.Reset();
         box = null;
         lid = null;
         table = null;
+    }
+
+    private void OnDisable()
+    {
+        if (IsActive)
+        {
+            cursor.Restore();
+        }
     }
 
     private void SetWorldPromptsVisible(bool visible)

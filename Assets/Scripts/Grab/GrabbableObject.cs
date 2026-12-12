@@ -11,6 +11,8 @@ public class GrabbableObject : NetworkBehaviour, IInteractable, IPromptProvider
     [SerializeField] private Vector3 holdPositionOffset;
     [SerializeField] private Vector3 holdRotationOffset;
 
+    public bool LockPhysics { get; set; }
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -27,12 +29,20 @@ public class GrabbableObject : NetworkBehaviour, IInteractable, IPromptProvider
 
     public bool CanInteract(PlayerInteractor interactor)
     {
-        if (Object == null || !Object.IsValid)
+        if (Object == null || !Object.IsValid || IsGrabbed)
         {
             return false;
         }
 
-        return !IsGrabbed;
+        if (TryGetComponent(out PackableItem packable))
+        {
+            if (packable.CarrierBox != null || packable.IsInPackingMode)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public string GetInteractionPrompt()
@@ -40,6 +50,14 @@ public class GrabbableObject : NetworkBehaviour, IInteractable, IPromptProvider
         if (Object == null || !Object.IsValid || IsGrabbed)
         {
             return string.Empty;
+        }
+
+        if (TryGetComponent(out PackableItem packable))
+        {
+            if (packable.CarrierBox != null || packable.IsInPackingMode)
+            {
+                return string.Empty;
+            }
         }
 
         return "Press E to grab";
@@ -67,6 +85,14 @@ public class GrabbableObject : NetworkBehaviour, IInteractable, IPromptProvider
         if (Object == null || !Object.IsValid || IsGrabbed)
         {
             return;
+        }
+
+        if (TryGetComponent(out PackableItem packable))
+        {
+            if (packable.CarrierBox != null || packable.IsInPackingMode)
+            {
+                return;
+            }
         }
 
         PlayerGrab grab = null;
@@ -104,6 +130,18 @@ public class GrabbableObject : NetworkBehaviour, IInteractable, IPromptProvider
             return;
         }
 
+        if (LockPhysics)
+        {
+            if (!rb.isKinematic)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            rb.isKinematic = true;
+            rb.useGravity = false;
+            return;
+        }
+
         rb.isKinematic = false;
         rb.useGravity = true;
         rb.linearVelocity = Vector3.zero;
@@ -115,6 +153,18 @@ public class GrabbableObject : NetworkBehaviour, IInteractable, IPromptProvider
     {
         if (!HasStateAuthority || rb == null)
         {
+            return;
+        }
+
+        if (LockPhysics)
+        {
+            if (!rb.isKinematic)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            rb.isKinematic = true;
+            rb.useGravity = false;
             return;
         }
 

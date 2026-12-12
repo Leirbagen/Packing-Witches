@@ -4,9 +4,15 @@ public class TableSlot : MonoBehaviour
 {
     [SerializeField] private float detectRadius = 0.5f;
     [SerializeField] private LayerMask boxLayer;
+
     public Vector3 Position
     {
         get { return transform.position; }
+    }
+
+    public Quaternion Rotation
+    {
+        get { return transform.rotation; }
     }
 
     public BoxContainer FindBox()

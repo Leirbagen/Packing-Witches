@@ -1915,13 +1915,22 @@ MonoBehaviour:
       serializedVersion: 2
       m_Bits: 64
     sendInterval: 0.04
-    edgeMargin: 0.05
-    liftAboveFloor: 0.25
+    liftAboveBox: 0.08
     verticalMoveSpeed: 0.5
+    rotateLeftKey: 113
+    rotateRightKey: 114
+    altRotateRightKey: 101
+    rotateVerticalForwardKey: 102
+    rotateVerticalBackwardKey: 103
     raiseKey: 114
     lowerKey: 102
     minHeightOffset: 0
     maxHeightOffset: 1.5
+    hoverGlowColor: {r: 1.5, g: 1.2, b: 0.1, a: 1}
+  cursor:
+    openHandTexture: {fileID: 2800000, guid: bb2db988bbafa754cac0562e004e6de1, type: 3}
+    closedHandTexture: {fileID: 2800000, guid: 6d72d1af097cc91449f5e8e4027b043b, type: 3}
+    hotspot: {x: 16, y: 16}
 --- !u!1 &4315466441655795893
 GameObject:
   m_ObjectHideFlags: 0

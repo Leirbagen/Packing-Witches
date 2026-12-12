@@ -21,6 +21,10 @@ public class BoxContainer : NetworkBehaviour, IInteractable
     [Networked] public int StampDestinationId { get; set; } = -1;
     [Networked] public NetworkBool ContentsLocked { get; set; }
     [Networked] public NetworkString<_64> StampContent { get; set; }
+    [Networked, OnChangedRender(nameof(OnPlacedOnTableChanged))]
+    public NetworkBool IsPlacedOnTable { get; set; }
+    [Networked] public Vector3 TableSlotPos { get; set; }
+    [Networked] public Quaternion TableSlotRot { get; set; }
 
     [Header("Content Detection")]
     public BoxCollider contentZone;
@@ -49,6 +53,128 @@ public class BoxContainer : NetworkBehaviour, IInteractable
     private Rigidbody draggedRb;
     private Vector3 dragTarget;
     private float lastDragTime;
+
+    public override void Spawned()
+    {
+        ApplyTableStaticState();
+    }
+
+    private void OnPlacedOnTableChanged()
+    {
+        ApplyTableStaticState();
+    }
+
+    private void ApplyTableStaticState()
+    {
+        if (TryGetComponent(out GrabbableObject grabbable))
+        {
+            grabbable.LockPhysics = IsPlacedOnTable;
+        }
+
+        if (!IsPlacedOnTable)
+        {
+            return;
+        }
+
+        transform.SetPositionAndRotation(TableSlotPos, TableSlotRot);
+
+        if (TryGetComponent(out Rigidbody rb))
+        {
+            if (!rb.isKinematic)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            rb.isKinematic = true;
+            rb.useGravity = false;
+            rb.position = TableSlotPos;
+            rb.rotation = TableSlotRot;
+        }
+    }
+
+    public void PlaceOnTable(Vector3 targetPos, Quaternion targetRot)
+    {
+        if (!HasStateAuthority)
+        {
+            return;
+        }
+
+        if (!ContentsLocked)
+        {
+            if (!isTransporting)
+            {
+                RefreshContents(0f);
+            }
+
+            foreach (PackableItem item in carried)
+            {
+                if (item != null)
+                {
+                    item.MoveWithTransportBox(Object, targetPos, targetRot);
+                }
+            }
+        }
+
+        TableSlotPos = targetPos;
+        TableSlotRot = targetRot;
+        IsPlacedOnTable = true;
+
+        transform.SetPositionAndRotation(targetPos, targetRot);
+
+        if (TryGetComponent(out Rigidbody rb))
+        {
+            if (!rb.isKinematic)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            rb.isKinematic = true;
+            rb.useGravity = false;
+            rb.position = targetPos;
+            rb.rotation = targetRot;
+        }
+
+        if (TryGetComponent(out NetworkTransform netTransform))
+        {
+            netTransform.Teleport(targetPos, targetRot);
+        }
+
+        ApplyTableStaticState();
+    }
+
+    public List<PackableItem> CollectItemsInside()
+    {
+        List<PackableItem> result = new List<PackableItem>();
+        if (contentZone == null)
+        {
+            return result;
+        }
+
+        Vector3 center = contentZone.transform.TransformPoint(contentZone.center);
+        Vector3 halfExtents = Vector3.Scale(contentZone.size, contentZone.transform.lossyScale) * 0.5f;
+        Collider[] hits = Physics.OverlapBox(center, halfExtents, contentZone.transform.rotation, itemLayer, QueryTriggerInteraction.Collide);
+
+        HashSet<PackableItem> seen = new HashSet<PackableItem>();
+        foreach (Collider hit in hits)
+        {
+            PackableItem item = hit.GetComponentInParent<PackableItem>();
+            if (item == null || seen.Contains(item))
+            {
+                continue;
+            }
+
+            GrabbableObject grabbable = item.GetComponent<GrabbableObject>();
+            if (grabbable != null && grabbable.IsGrabbed)
+            {
+                continue;
+            }
+
+            seen.Add(item);
+            result.Add(item);
+        }
+
+        return result;
+    }
 
     public string GetInteractionPrompt()
     {
@@ -95,7 +221,13 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         playerGrab.RequestDrop();
         HasStamp = true;
         StampContent = stamp.Content;
-        Transform anchor = stampAnchor != null ? stampAnchor : transform;
+
+        Transform anchor = transform;
+        if (stampAnchor != null)
+        {
+            anchor = stampAnchor;
+        }
+
         stamp.AttachToBox(anchor, Object);
     }
 
@@ -105,6 +237,12 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         {
             return;
         }
+
+        if (IsPlacedOnTable)
+        {
+            ApplyTableStaticState();
+        }
+
         ApplyDrag();
         if (ContentsLocked)
         {
@@ -129,6 +267,14 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         }
 
         RefreshContents();
+    }
+
+    public override void Render()
+    {
+        if (IsPlacedOnTable)
+        {
+            transform.SetPositionAndRotation(TableSlotPos, TableSlotRot);
+        }
     }
 
     private void UpdateTransportInstability()
@@ -198,9 +344,11 @@ public class BoxContainer : NetworkBehaviour, IInteractable
             exitPos = contentZone.transform.TransformPoint(topLocal);
         }
 
-        Vector3 pushDir = moveDelta.sqrMagnitude > 0.0001f
-            ? -moveDelta.normalized
-            : new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
+        Vector3 pushDir = new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
+        if (moveDelta.sqrMagnitude > 0.0001f)
+        {
+            pushDir = -moveDelta.normalized;
+        }
 
         Vector3 impulse = (Vector3.up * ejectUpForce) + (pushDir * ejectOutForce);
         itemToEject.EjectFromBox(exitPos, impulse);
@@ -352,11 +500,23 @@ public class BoxContainer : NetworkBehaviour, IInteractable
 
     public void BeginTransport()
     {
-        if (!HasStateAuthority || ContentsLocked)
+        if (!HasStateAuthority)
         {
             return;
         }
-        RefreshContents(0.25f);
+
+        IsPlacedOnTable = false;
+        if (TryGetComponent(out GrabbableObject grabbable))
+        {
+            grabbable.LockPhysics = false;
+        }
+
+        if (ContentsLocked)
+        {
+            return;
+        }
+
+        RefreshContents(0f);
         isTransporting = true;
         instability = 0f;
         ejectCooldown = 0.35f;
@@ -402,26 +562,32 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         RPC_DragEnd(item);
     }
 
+    public void RequestRotateItem(NetworkObject item, Quaternion targetRotation)
+    {
+        RPC_RotateItem(item, targetRotation);
+    }
+
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
     private void RPC_DragMove(NetworkObject item, Vector3 target)
     {
-        if (item == null || contentZone == null || ContentsLocked)
+        if (item == null || ContentsLocked)
         {
             return;
         }
+
         BoxLid lid = GetComponent<BoxLid>();
         if (lid != null && lid.IsClosed)
         {
             return;
         }
-        Bounds b = contentZone.bounds;
+
         if (draggedRb == null || draggedRb.gameObject != item.gameObject)
         {
             if (!item.TryGetComponent(out PackableItem packable) || !item.TryGetComponent(out Rigidbody rb))
             {
                 return;
             }
-            if (rb.isKinematic || !b.Contains(item.transform.position))
+            if (packable.CarrierBox != null || rb.isKinematic)
             {
                 return;
             }
@@ -430,12 +596,13 @@ public class BoxContainer : NetworkBehaviour, IInteractable
             {
                 return;
             }
+
+            packable.IsInPackingMode = true;
+            rb.constraints = RigidbodyConstraints.FreezeRotation;
+            rb.angularVelocity = Vector3.zero;
             draggedRb = rb;
         }
 
-        target.x = Mathf.Clamp(target.x, b.min.x, b.max.x);
-        target.y = Mathf.Clamp(target.y, b.min.y, b.max.y);
-        target.z = Mathf.Clamp(target.z, b.min.z, b.max.z);
         dragTarget = target;
         lastDragTime = Time.time;
     }
@@ -445,9 +612,102 @@ public class BoxContainer : NetworkBehaviour, IInteractable
     {
         if (draggedRb != null && item != null && draggedRb.gameObject == item.gameObject)
         {
-            draggedRb.linearVelocity = draggedRb.linearVelocity * 0.2f;
+            if (!draggedRb.isKinematic)
+            {
+                draggedRb.linearVelocity = draggedRb.linearVelocity * 0.15f;
+                draggedRb.angularVelocity = Vector3.zero;
+            }
             draggedRb = null;
         }
+    }
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_RotateItem(NetworkObject item, Quaternion targetRotation)
+    {
+        if (item == null || ContentsLocked)
+        {
+            return;
+        }
+
+        BoxLid lid = GetComponent<BoxLid>();
+        if (lid != null && lid.IsClosed)
+        {
+            return;
+        }
+
+        if (!item.TryGetComponent(out PackableItem packable) || !item.TryGetComponent(out Rigidbody rb))
+        {
+            return;
+        }
+
+        if (packable.CarrierBox != null || rb.isKinematic)
+        {
+            return;
+        }
+
+        GrabbableObject grabbable = item.GetComponent<GrabbableObject>();
+        if (grabbable != null && grabbable.IsGrabbed)
+        {
+            return;
+        }
+
+        packable.IsInPackingMode = true;
+        rb.constraints = RigidbodyConstraints.FreezeRotation;
+        rb.angularVelocity = Vector3.zero;
+
+        Vector3 centerBefore = GetItemWorldCenter(item.transform);
+        item.transform.rotation = targetRotation;
+        Physics.SyncTransforms();
+        Vector3 centerAfter = GetItemWorldCenter(item.transform);
+        Vector3 centerCorrection = centerBefore - centerAfter;
+
+        if (draggedRb != rb)
+        {
+            Vector3 adjustedPos = rb.position + centerCorrection + (Vector3.up * 0.02f);
+            item.transform.SetPositionAndRotation(adjustedPos, targetRotation);
+            rb.position = adjustedPos;
+            rb.rotation = targetRotation;
+            rb.WakeUp();
+        }
+        else
+        {
+            Vector3 adjustedPos = rb.position + centerCorrection;
+            item.transform.SetPositionAndRotation(adjustedPos, targetRotation);
+            rb.position = adjustedPos;
+            rb.rotation = targetRotation;
+            dragTarget += centerCorrection;
+        }
+    }
+
+    private Vector3 GetItemWorldCenter(Transform root)
+    {
+        Collider[] cols = root.GetComponentsInChildren<Collider>(false);
+        bool hasBounds = false;
+        Bounds combined = new Bounds(root.position, Vector3.zero);
+
+        for (int i = 0; i < cols.Length; i++)
+        {
+            if (cols[i] == null || cols[i].isTrigger)
+            {
+                continue;
+            }
+
+            if (!hasBounds)
+            {
+                combined = cols[i].bounds;
+                hasBounds = true;
+            }
+            else
+            {
+                combined.Encapsulate(cols[i].bounds);
+            }
+        }
+
+        if (hasBounds)
+        {
+            return combined.center;
+        }
+
+        return root.position;
     }
 
     private void ApplyDrag()
@@ -464,6 +724,7 @@ public class BoxContainer : NetworkBehaviour, IInteractable
             draggedRb = null;
             return;
         }
+        draggedRb.constraints = RigidbodyConstraints.FreezeRotation;
         Vector3 toTarget = dragTarget - draggedRb.position;
         draggedRb.linearVelocity = Vector3.ClampMagnitude(toTarget * dragGain, maxDragSpeed);
         draggedRb.angularVelocity = Vector3.zero;
