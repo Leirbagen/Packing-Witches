@@ -1,7 +1,8 @@
 using Fusion;
+using System.Collections.Generic;
 using UnityEngine;
 
-public class GrabbableObject : NetworkBehaviour, IInteractable
+public class GrabbableObject : NetworkBehaviour, IInteractable, IPromptProvider
 {
     private Rigidbody rb;
 
@@ -42,6 +43,23 @@ public class GrabbableObject : NetworkBehaviour, IInteractable
         }
 
         return "Press E to grab";
+    }
+
+    public void FillDefaultPrompts(List<ActionPromptEntry> lookPrompts, List<ActionPromptEntry> holdPrompts)
+    {
+        lookPrompts.Add(new ActionPromptEntry
+        {
+            enabled = true,
+            action = RealInputAction.Grab,
+            label = "Grab"
+        });
+
+        holdPrompts.Add(new ActionPromptEntry
+        {
+            enabled = true,
+            action = RealInputAction.Grab,
+            label = "Drop"
+        });
     }
 
     public void OnInteract(PlayerRef interactor)
@@ -112,7 +130,6 @@ public class GrabbableObject : NetworkBehaviour, IInteractable
             }
         }
 
-        // Auto-recuperacion si el portador desaparecio o se desincronizo
         if (IsGrabbed && !holderIsValid)
         {
             IsGrabbed = false;

@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8993486319040145250}
   - component: {fileID: 2651804144316652429}
+  - component: {fileID: 8598336151080205663}
   - component: {fileID: 5039393644352518201}
   - component: {fileID: 1887483949646740254}
   - component: {fileID: 6343649915739176756}
@@ -53,10 +54,38 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   productData: {fileID: 11400000, guid: a889688e64a52744a953fd38688af596, type: 2}
+  wobblePositionStrength: 0.008
+  wobbleMaxOffset: 0.03
+  wobbleTiltStrength: 6
+  wobbleSmoothSpeed: 12
+  clampMarginXZ: 0.22
+  clampMarginY: 0.28
   _CarrierBox: {fileID: 0}
   _CarriedLocalPos: {x: 0, y: 0, z: 0}
   _CarriedLocalRot: {x: 0, y: 0, z: 0, w: 0}
   _TransportBox: {fileID: 0}
+  _TransportLocalPos: {x: 0, y: 0, z: 0}
+  _TransportLocalRot: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8598336151080205663
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9056852495108778910}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d29df7e5641efb646a9dadcd5c33cd95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObjectPrompts
+  onLookPrompts:
+  - enabled: 1
+    action: 6
+    label: Grab
+  onHoldPrompts:
+  - enabled: 1
+    action: 6
+    label: Drop
 --- !u!114 &5039393644352518201
 MonoBehaviour:
   m_ObjectHideFlags: 0

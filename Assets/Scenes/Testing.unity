@@ -5239,6 +5239,7 @@ RectTransform:
   - {fileID: 1882510466}
   - {fileID: 681978152}
   - {fileID: 71225504}
+  - {fileID: 2133202068}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -26052,7 +26053,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1683827814
 RectTransform:
   m_ObjectHideFlags: 0
@@ -33864,6 +33865,92 @@ RectTransform:
   m_AnchoredPosition: {x: -120, y: -90}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &2133202067
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2133202068}
+  - component: {fileID: 2133202070}
+  - component: {fileID: 2133202069}
+  m_Layer: 5
+  m_Name: ActionPromptsHUD
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2133202068
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2133202067}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 373472073}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 0}
+  m_AnchorMax: {x: 1, y: 0}
+  m_AnchoredPosition: {x: -258.19, y: 350.54272}
+  m_SizeDelta: {x: 454.32, y: 571.0953}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2133202069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2133202067}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
+  m_Padding:
+    m_Left: 45
+    m_Right: 0
+    m_Top: 0
+    m_Bottom: 0
+  m_ChildAlignment: 8
+  m_Spacing: -377
+  m_ChildForceExpandWidth: 1
+  m_ChildForceExpandHeight: 1
+  m_ChildControlWidth: 1
+  m_ChildControlHeight: 1
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
+--- !u!114 &2133202070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2133202067}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 785150483e01dae4fbc0e3f58c2416b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ActionPromptsHUD
+  rowsContainer: {fileID: 2133202068}
+  rowPrefab: {fileID: 5219833939625511338, guid: 7f4a308a962f2a94aad1c2e9f48fcac4, type: 3}
+  actionSprites:
+  - action: 6
+    sprite: {fileID: 21300264, guid: 99cbc473450af4147999e9e68398877b, type: 3}
+  - action: 7
+    sprite: {fileID: 21300298, guid: 99cbc473450af4147999e9e68398877b, type: 3}
+  - action: 8
+    sprite: {fileID: 21300326, guid: 99cbc473450af4147999e9e68398877b, type: 3}
+  - action: 9
+    sprite: {fileID: 21300266, guid: 99cbc473450af4147999e9e68398877b, type: 3}
 --- !u!54 &57193779682836526
 Rigidbody:
   m_ObjectHideFlags: 0

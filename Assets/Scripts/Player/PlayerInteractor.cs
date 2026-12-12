@@ -1,4 +1,5 @@
 using Fusion;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerInteractor : NetworkBehaviour
@@ -147,8 +148,20 @@ public class PlayerInteractor : NetworkBehaviour
     {
         bool isHolding = playerGrab != null && playerGrab.IsHolding && playerGrab.HeldObject != null;
 
+        ObjectPrompts lookPromptsComponent = null;
+        ObjectPrompts heldPromptsComponent = null;
+
+        if (isHolding)
+        {
+            heldPromptsComponent = playerGrab.HeldObject.GetComponentInParent<ObjectPrompts>();
+        }
+        else
+        {
+            lookPromptsComponent = hitObject.GetComponentInParent<ObjectPrompts>();
+        }
+
         WorldPromptUI nextPrompt = null;
-        if (!isHolding && grabbable != null && !grabbable.IsGrabbed)
+        if (!isHolding && grabbable != null && !grabbable.IsGrabbed && lookPromptsComponent == null)
         {
             nextPrompt = grabbable.GetComponentInChildren<WorldPromptUI>(true);
         }
@@ -166,6 +179,23 @@ public class PlayerInteractor : NetworkBehaviour
             {
                 currentGrabbablePrompt.gameObject.SetActive(true);
             }
+        }
+
+        if (ActionPromptsHUD.Instance != null)
+        {
+            List<ActionPromptEntry> lookList = null;
+            if (lookPromptsComponent != null)
+            {
+                lookList = lookPromptsComponent.onLookPrompts;
+            }
+
+            List<ActionPromptEntry> holdList = null;
+            if (heldPromptsComponent != null)
+            {
+                holdList = heldPromptsComponent.onHoldPrompts;
+            }
+
+            ActionPromptsHUD.Instance.SetPrompts(lookList, holdList);
         }
 
         if (TargetUI.Instance == null)
@@ -255,12 +285,32 @@ public class PlayerInteractor : NetworkBehaviour
             currentGrabbablePrompt = null;
         }
 
+        bool isHolding = playerGrab != null && playerGrab.IsHolding && playerGrab.HeldObject != null;
+
+        if (ActionPromptsHUD.Instance != null)
+        {
+            if (isHolding)
+            {
+                ObjectPrompts heldPromptsComponent = playerGrab.HeldObject.GetComponentInParent<ObjectPrompts>();
+                List<ActionPromptEntry> holdList = null;
+                if (heldPromptsComponent != null)
+                {
+                    holdList = heldPromptsComponent.onHoldPrompts;
+                }
+                ActionPromptsHUD.Instance.SetPrompts(null, holdList);
+            }
+            else
+            {
+                ActionPromptsHUD.Instance.ClearPrompts();
+            }
+        }
+
         if (TargetUI.Instance == null)
         {
             return;
         }
 
-        if (playerGrab != null && playerGrab.IsHolding && playerGrab.HeldObject != null)
+        if (isHolding)
         {
             TargetUI.Instance.SetHeldTarget(GetDisplayName(playerGrab.HeldObject.gameObject), TargetType.None);
         }

@@ -1917,6 +1917,11 @@ MonoBehaviour:
     sendInterval: 0.04
     edgeMargin: 0.05
     liftAboveFloor: 0.25
+    verticalMoveSpeed: 0.5
+    raiseKey: 114
+    lowerKey: 102
+    minHeightOffset: 0
+    maxHeightOffset: 1.5
 --- !u!1 &4315466441655795893
 GameObject:
   m_ObjectHideFlags: 0

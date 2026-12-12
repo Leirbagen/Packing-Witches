@@ -122,6 +122,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3242491078652159502}
   - component: {fileID: 1924385752045794026}
+  - component: {fileID: -8597962956692897982}
   - component: {fileID: 2734791318244021147}
   - component: {fileID: 3810164497349422176}
   - component: {fileID: 6922510924138688534}
@@ -176,6 +177,26 @@ MonoBehaviour:
   _TransportBox: {fileID: 0}
   _TransportLocalPos: {x: 0, y: 0, z: 0}
   _TransportLocalRot: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &-8597962956692897982
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3188713854254984483}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d29df7e5641efb646a9dadcd5c33cd95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObjectPrompts
+  onLookPrompts:
+  - enabled: 1
+    action: 6
+    label: Grab
+  onHoldPrompts:
+  - enabled: 1
+    action: 6
+    label: Drop
 --- !u!114 &2734791318244021147
 MonoBehaviour:
   m_ObjectHideFlags: 0
