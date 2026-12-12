@@ -3,18 +3,30 @@ using UnityEngine;
 public class PackingTableView : MonoBehaviour
 {
     public Camera topCamera;
+    public Camera sideCamera;
     public GameObject tapeObject;
     public GameObject panel;
     public LayerMask tapeLayer;
 
     [Header("Gameplay HUD to Hide")]
     [SerializeField] private GameObject[] hudObjectsToHide;
+    private bool sideActive;
+    public Camera ActiveCamera
+    {
+        get
+        {
+            if (sideActive && sideCamera != null)
+            {
+                return sideCamera;
+            }
+            return topCamera;
+        }
+    }
 
     public void Show()
     {
-        topCamera.gameObject.SetActive(true);
-        topCamera.enabled = true;
-
+        sideActive = false;
+        ApplyCameras(true);
         SetGameplayHudVisible(false);
 
         if (panel != null)
@@ -29,9 +41,7 @@ public class PackingTableView : MonoBehaviour
 
     public void Hide()
     {
-        topCamera.enabled = false;
-        topCamera.gameObject.SetActive(false);
-
+        ApplyCameras(false);
         SetGameplayHudVisible(true);
 
         if (panel != null)
@@ -44,13 +54,37 @@ public class PackingTableView : MonoBehaviour
         }
     }
 
+    public void ToggleView()
+    {
+        if (sideCamera == null)
+        {
+            return;
+        }
+        sideActive = !sideActive;
+        ApplyCameras(true);
+    }
+
+    private void ApplyCameras(bool visible)
+    {
+        bool topOn = visible && !sideActive;
+        bool sideOn = visible && sideActive;
+
+        topCamera.gameObject.SetActive(topOn);
+        topCamera.enabled = topOn;
+
+        if (sideCamera != null)
+        {
+            sideCamera.gameObject.SetActive(sideOn);
+            sideCamera.enabled = sideOn;
+        }
+    }
+
     private void SetGameplayHudVisible(bool visible)
     {
         if (hudObjectsToHide == null)
         {
             return;
         }
-
         for (int i = 0; i < hudObjectsToHide.Length; i++)
         {
             if (hudObjectsToHide[i] != null)
@@ -74,5 +108,10 @@ public class PackingTableView : MonoBehaviour
         {
             BoxSealing.Current.End();
         }
+    }
+
+    public void OnChangeViewButton()
+    {
+        ToggleView();
     }
 }

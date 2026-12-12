@@ -93,7 +93,13 @@ public class BasicSpawner : MonoBehaviour, INetworkRunnerCallbacks
         data.buttons.Set(InputButton.run, InputController.Instance.GetButton(InputController.Input.RUN));
         data.buttons.Set(InputButton.grab, InputController.Instance.GetButton(InputController.Input.GRAB));
         data.buttons.Set(InputButton.rest, InputController.Instance.GetButton(InputController.Input.REST));
-        data.buttons.Set(InputButton.rotate, InputController.Instance.GetButton(InputController.Input.ROTATE));
+        data.buttons.Set(InputButton.rotateder, InputController.Instance.GetButton(InputController.Input.ROTATEDER));
+        data.buttons.Set(InputButton.rotateizq, InputController.Instance.GetButton(InputController.Input.ROTATEIZQ));
+        if (BoxSealing.IsActive)
+        {
+            data.move = Vector2.zero;
+            data.buttons = default;
+        }
         input.Set(data);
     }
 

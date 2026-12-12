@@ -6,7 +6,7 @@ public enum RealInputAction
     Grab = InputController.Input.GRAB,
     Pack = InputController.Input.PACK,
     Rest = InputController.Input.REST,
-    Rotate = InputController.Input.ROTATE
+    Rotate = InputController.Input.ROTATEDER
 }
 
 [Serializable]

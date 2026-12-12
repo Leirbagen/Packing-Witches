@@ -7,10 +7,10 @@ public class BoxSealing : MonoBehaviour
     public static BoxSealing Current { get; private set; }
     private Camera playerCamera;
     [SerializeField] private TapeDrawer tape = new TapeDrawer();
-    [SerializeField] private OrbitCamera orbit = new OrbitCamera();
     [SerializeField] private BoxRotator rotator = new BoxRotator();
     [SerializeField] private ItemDragger dragger = new ItemDragger();
     [SerializeField] private PackingCursor cursor = new PackingCursor();
+    [SerializeField] private KeyCode changeViewKey = KeyCode.V;
     private PackingTable table;
     private BoxContainer box;
     private BoxLid lid;
@@ -39,11 +39,9 @@ public class BoxSealing : MonoBehaviour
         playerCamera.enabled = false;
         table.View.Show();
         table.RequestUnpackToStaging(box);
-        orbit.Begin(table.View.topCamera.transform, table.Slot.Position);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         cursor.Begin();
-        InputController.Instance.ChangeGameMode(InputMode.Menu);
     }
 
     public void ToggleBox()
@@ -80,10 +78,13 @@ public class BoxSealing : MonoBehaviour
             End();
             return;
         }
-        Camera tableCamera = table.View.topCamera;
+        if (Input.GetKeyDown(changeViewKey)) //change for the rewired option
+        {
+            table.View.ToggleView();
+        }
+        Camera tableCamera = table.View.ActiveCamera;
         if (lid != null && !lid.IsSealed)
         {
-            orbit.Tick(tableCamera.transform);
             if (!dragger.IsDragging)
             {
                 rotator.Tick(lid);
@@ -110,7 +111,7 @@ public class BoxSealing : MonoBehaviour
 
     private void UpdateTaping()
     {
-        Camera cam = table.View.topCamera;
+        Camera cam = table.View.ActiveCamera;
         if (!tape.IsDragging)
         {
             if (!Input.GetMouseButtonDown(0))
@@ -173,7 +174,6 @@ public class BoxSealing : MonoBehaviour
 
         if (table != null)
         {
-            orbit.Restore(table.View.topCamera.transform);
             table.View.Hide();
         }
 

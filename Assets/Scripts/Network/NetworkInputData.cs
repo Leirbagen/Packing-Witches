@@ -15,5 +15,6 @@ public enum InputButton
     grab,
     pack,
     rest,
-    rotate
+    rotateder,
+    rotateizq
 }

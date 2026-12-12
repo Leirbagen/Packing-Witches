@@ -729,4 +729,19 @@ public class BoxContainer : NetworkBehaviour, IInteractable
         draggedRb.linearVelocity = Vector3.ClampMagnitude(toTarget * dragGain, maxDragSpeed);
         draggedRb.angularVelocity = Vector3.zero;
     }
+
+    public void UpdateTableRotation(Quaternion newRotation)
+    {
+        if (!HasStateAuthority || !IsPlacedOnTable)
+            return;
+
+        TableSlotRot = newRotation;
+
+        transform.rotation = newRotation;
+
+        if (TryGetComponent(out Rigidbody rb))
+        {
+            rb.rotation = newRotation;
+        }
+    }
 }

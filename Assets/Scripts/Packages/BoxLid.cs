@@ -105,20 +105,38 @@ public class BoxLid : NetworkBehaviour
         RPC_RotateY(degrees);
     }
 
+
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
     private void RPC_RotateY(float degrees)
     {
-        if (!IsSealed)
+        if (IsSealed)
         {
+            Debug.Log("Box sealed, can't rotate");
             return;
         }
-        transform.Rotate(0f, degrees, 0f, Space.World);
-        if (TryGetComponent(out Rigidbody rb))
+        float currentYaw = transform.eulerAngles.y;
+        float targetYaw = Mathf.Round((currentYaw + degrees) / 90f) * 90f;
+        Quaternion targetRotation = Quaternion.Euler(0f, targetYaw, 0f);
+        BoxContainer box = GetComponent<BoxContainer>();
+        if (box != null && box.IsPlacedOnTable)
         {
-            rb.rotation = transform.rotation;
-            rb.angularVelocity = Vector3.zero;
+            box.UpdateTableRotation(targetRotation);
         }
+        else if (TryGetComponent(out Rigidbody rb))
+        {
+            rb.rotation = targetRotation;
+        }
+        else
+        {
+            transform.rotation = targetRotation;
+        }
+        if (TryGetComponent(out NetworkTransform networkTransform))
+        {
+            networkTransform.Teleport(transform.position, targetRotation);
+        }
+        Debug.Log("Rotated" + targetYaw);
     }
+
 
     public void RequestOpen()
     {
