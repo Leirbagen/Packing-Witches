@@ -45,7 +45,7 @@ public class RecordingCamera : NetworkBehaviour, IInteractable
             PackableItem item = displayZone.GetDisplayedItem();
             if (item != null && item.productData != null)
             {
-                return $"Press [F] to record promo for {item.productData.productName}";
+                return $"Press [E] to record promo for {item.productData.productName}";
             }
         }
 

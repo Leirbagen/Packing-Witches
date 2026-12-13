@@ -35,7 +35,7 @@ public class CandleMolder : NetworkBehaviour, IInteractable
     public CandleRecipeOption[] candleOptions;
     public MoldVisualOption[] moldVisuals;
 
-    [Header("Visuals & Positions")]
+    [Header("Visuals")]
     public Transform outputPoint;
     public Transform moldVisualPoint;
     public WorldPromptUI worldPrompt;
@@ -101,31 +101,54 @@ public class CandleMolder : NetworkBehaviour, IInteractable
 
     public string GetInteractionPrompt()
     {
-        if (Object == null || !Object.IsValid) return string.Empty;
-        if (IsMachineBroken()) return breakdown.GetBrokenPrompt();
+        if (Object == null || !Object.IsValid)
+        {
+            return string.Empty;
+        }
+        if (IsMachineBroken())
+        {
+            return breakdown.GetBrokenPrompt();
+        }
 
         string upgradeLine = string.Empty;
         if (upgrade != null)
         {
             string prompt = upgrade.GetUpgradePrompt();
-            if (!string.IsNullOrEmpty(prompt)) upgradeLine = "\n" + prompt;
+            if (!string.IsNullOrEmpty(prompt))
+            {
+                upgradeLine = "\n" + prompt;
+            }
         }
 
         if (IsProcessing)
         {
-            float remaining = ProcessTimer.RemainingTime(Runner) ?? 0f;
+            float remaining = 0f;
+            float? timerValue = ProcessTimer.RemainingTime(Runner);
+            if (timerValue.HasValue)
+            {
+                remaining = timerValue.Value;
+            }
             return $"{stationName} cooling... {remaining:F1}s{upgradeLine}";
         }
 
         if (WaxCharges > 0 && LoadedMoldId != -1)
         {
-            return $"{stationName}\nWax: {WaxCharges} | Mold: {GetLoadedMoldName()}\n[F] Select Color{upgradeLine}";
+            return $"{stationName}\nWax: {WaxCharges} | Mold: {GetLoadedMoldName()}\n[E] Select Color{upgradeLine}";
         }
 
-        string waxStatus = WaxCharges > 0 ? $"Wax: {WaxCharges}" : "Wax: Needed";
-        string moldStatus = LoadedMoldId != -1 ? $"Mold: {GetLoadedMoldName()}" : "Mold: Needed";
+        string waxStatus = "Wax: Needed";
+        if (WaxCharges > 0)
+        {
+            waxStatus = $"Wax: {WaxCharges}";
+        }
 
-        return $"{stationName}\n{waxStatus} | {moldStatus}\n[F] Place Wax or Mold{upgradeLine}";
+        string moldStatus = "Mold: Needed";
+        if (LoadedMoldId != -1)
+        {
+            moldStatus = $"Mold: {GetLoadedMoldName()}";
+        }
+
+        return $"{stationName}\n{waxStatus} | {moldStatus}\n[E] Place Wax or Mold{upgradeLine}";
     }
 
     public void OnInteract(PlayerRef interactor)

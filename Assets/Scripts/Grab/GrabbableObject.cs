@@ -60,7 +60,7 @@ public class GrabbableObject : NetworkBehaviour, IInteractable, IPromptProvider
             }
         }
 
-        return "Press E to grab";
+        return "Left Click to grab";
     }
 
     public void FillDefaultPrompts(List<ActionPromptEntry> lookPrompts, List<ActionPromptEntry> holdPrompts)
@@ -75,7 +75,7 @@ public class GrabbableObject : NetworkBehaviour, IInteractable, IPromptProvider
         holdPrompts.Add(new ActionPromptEntry
         {
             enabled = true,
-            action = RealInputAction.Grab,
+            action = RealInputAction.Drop,
             label = "Drop"
         });
     }

@@ -186,7 +186,7 @@ public class BoxContainer : NetworkBehaviour, IInteractable
             {
                 if (!HasStamp && !stamp.IsAttached)
                 {
-                    return $"Press [F] to put label ({stamp.Content}) on {boxName}";
+                    return $"Press [E] to put label ({stamp.Content}) on {boxName}";
                 }
             }
         }
@@ -733,10 +733,38 @@ public class BoxContainer : NetworkBehaviour, IInteractable
     public void UpdateTableRotation(Quaternion newRotation)
     {
         if (!HasStateAuthority || !IsPlacedOnTable)
+        {
             return;
+        }
+
+        Quaternion deltaRot = newRotation * Quaternion.Inverse(TableSlotRot);
+        Vector3 pivot = transform.position;
+
+        if (!ContentsLocked)
+        {
+            List<PackableItem> itemsInside = CollectItemsInside();
+            for (int i = 0; i < itemsInside.Count; i++)
+            {
+                PackableItem item = itemsInside[i];
+                if (item == null || item.CarrierBox != null || item.TransportBox != null)
+                {
+                    continue;
+                }
+
+                Vector3 offset = item.transform.position - pivot;
+                Vector3 rotatedPos = pivot + (deltaRot * offset);
+                Quaternion rotatedRot = deltaRot * item.transform.rotation;
+
+                item.transform.SetPositionAndRotation(rotatedPos, rotatedRot);
+                if (item.TryGetComponent(out Rigidbody itemRb))
+                {
+                    itemRb.position = rotatedPos;
+                    itemRb.rotation = rotatedRot;
+                }
+            }
+        }
 
         TableSlotRot = newRotation;
-
         transform.rotation = newRotation;
 
         if (TryGetComponent(out Rigidbody rb))

@@ -95,11 +95,14 @@ public class InputController : MonoBehaviour
         public const int MOUSE_Y = 3;
         public const int RUN = 4;
         public const int JUMP = 5;
-        public const int GRAB = 6;
-        public const int PACK = 7;
+        public const int INTERACT = 6;
+        public const int ALTINTERACT = 7;
         public const int REST = 8;
         public const int ROTATEDER = 9;
         public const int ORDERS = 10;
         public const int ROTATEIZQ = 11;
+        public const int DROP = 12;
+        public const int GRAB = 13;
+        public const int STARTDAY = 14;
     }
 }

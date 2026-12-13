@@ -44,7 +44,22 @@ public class DayManager : NetworkBehaviour
             return;
         }
 
-        if (CurrentPhase == DayPhase.Morning && Input.GetKeyDown(KeyCode.C))
+        if (CurrentPhase != DayPhase.Morning)
+        {
+            return;
+        }
+
+        bool startPressed = false;
+        if (InputController.Instance != null)
+        {
+            startPressed = InputController.Instance.GetButtonDown(InputController.Input.STARTDAY);
+        }
+        else
+        {
+            startPressed = Input.GetKeyDown(KeyCode.T);
+        }
+
+        if (startPressed)
         {
             RPC_ToggleStartVote(Runner.LocalPlayer);
         }

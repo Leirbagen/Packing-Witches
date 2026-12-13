@@ -29,6 +29,10 @@ public class PlayerInteractor : NetworkBehaviour
     public float interactionDistance = 3f;
     public LayerMask interactableLayer;
 
+    [Header("Idle Prompts")]
+    [SerializeField] private string startShiftLabel = "Start Shift";
+
+    private readonly List<ActionPromptEntry> startShiftPrompts = new List<ActionPromptEntry>();
     private IInteractable currentInteractable;
     private PlayerGrab playerGrab;
     private WorldPromptUI currentGrabbablePrompt;
@@ -40,6 +44,14 @@ public class PlayerInteractor : NetworkBehaviour
         {
             playerGrab = GetComponentInChildren<PlayerGrab>();
         }
+
+        startShiftPrompts.Clear();
+        startShiftPrompts.Add(new ActionPromptEntry
+        {
+            enabled = true,
+            action = RealInputAction.StartDay,
+            label = startShiftLabel
+        });
     }
 
     private void Update()
@@ -51,15 +63,17 @@ public class PlayerInteractor : NetworkBehaviour
 
         if (ShopTerminal.IsOpen || BoxSealing.IsActive || CandleMolderUI.IsOpen || InputController.Instance == null)
         {
-            ClearFocus();
+            ClearFocus(false);
             return;
         }
 
         bool grabPressed = InputController.Instance.GetButtonDown(InputController.Input.GRAB);
-        bool packPressed = InputController.Instance.GetButtonDown(InputController.Input.PACK);
+        bool dropPressed = InputController.Instance.GetButtonDown(InputController.Input.DROP);
+        bool interactPressed = InputController.Instance.GetButtonDown(InputController.Input.INTERACT);
+        bool altInteractPressed = InputController.Instance.GetButtonDown(InputController.Input.ALTINTERACT);
         bool restPressed = InputController.Instance.GetButtonDown(InputController.Input.REST);
 
-        if (grabPressed && playerGrab != null && playerGrab.IsHolding)
+        if (dropPressed && playerGrab != null && playerGrab.IsHolding)
         {
             playerGrab.RequestDrop();
             return;
@@ -94,40 +108,62 @@ public class PlayerInteractor : NetworkBehaviour
 
         if (hasValidHit)
         {
-            currentInteractable = validHit.collider.GetComponentInParent<IInteractable>();
+            IInteractable[] interactables = validHit.collider.GetComponentsInParent<IInteractable>();
+            IInteractable primaryInteractable = null;
+            IInteractable altInteractable = null;
+
+            for (int i = 0; i < interactables.Length; i++)
+            {
+                IInteractable candidate = interactables[i];
+                if (candidate == null)
+                {
+                    continue;
+                }
+
+                if (candidate is MachineUpgrade || candidate is StampPrinter)
+                {
+                    if (altInteractable == null)
+                    {
+                        altInteractable = candidate;
+                    }
+                }
+                else if (primaryInteractable == null)
+                {
+                    primaryInteractable = candidate;
+                }
+            }
+
+            currentInteractable = primaryInteractable;
+            if (currentInteractable == null)
+            {
+                currentInteractable = altInteractable;
+            }
+
             GrabbableObject grabbable = validHit.collider.GetComponentInParent<GrabbableObject>();
 
             UpdateFocusUI(validHit.collider.gameObject, grabbable, currentInteractable);
 
-            if (currentInteractable != null)
+            if (altInteractable != null && altInteractPressed)
             {
-                string prompt = currentInteractable.GetInteractionPrompt();
+                altInteractable.OnInteract(Runner.LocalPlayer);
+                return;
+            }
+
+            if (primaryInteractable != null)
+            {
+                string prompt = primaryInteractable.GetInteractionPrompt();
                 if (!string.IsNullOrEmpty(prompt))
                 {
-                    bool isRestZone = currentInteractable is RestZone;
-                    bool usesPackKey = currentInteractable is BoxContainer
-                        || currentInteractable is CraftingTable
-                        || currentInteractable is CatController
-                        || currentInteractable is CatBowl
-                        || currentInteractable is RecordingCamera
-                        || currentInteractable is StampPrinter
-                        || currentInteractable is PotionDispenserSlot
-                        || currentInteractable is PackingTable
-                        || currentInteractable is CandleMolder;
+                    bool isRestZone = primaryInteractable is RestZone;
 
                     if (isRestZone && restPressed)
                     {
-                        currentInteractable.OnInteract(Runner.LocalPlayer);
+                        primaryInteractable.OnInteract(Runner.LocalPlayer);
                         return;
                     }
-                    else if (usesPackKey && packPressed)
+                    else if (!isRestZone && interactPressed)
                     {
-                        currentInteractable.OnInteract(Runner.LocalPlayer);
-                        return;
-                    }
-                    else if (!isRestZone && !usesPackKey && grabPressed)
-                    {
-                        currentInteractable.OnInteract(Runner.LocalPlayer);
+                        primaryInteractable.OnInteract(Runner.LocalPlayer);
                         return;
                     }
                 }
@@ -140,8 +176,18 @@ public class PlayerInteractor : NetworkBehaviour
         }
         else
         {
-            ClearFocus();
+            ClearFocus(true);
         }
+    }
+
+    private bool ShouldShowStartShiftPrompt()
+    {
+        if (DayManager.Instance == null || DayManager.Instance.Object == null || !DayManager.Instance.Object.IsValid)
+        {
+            return false;
+        }
+
+        return DayManager.Instance.CurrentPhase == DayPhase.Morning;
     }
 
     private void UpdateFocusUI(GameObject hitObject, GrabbableObject grabbable, IInteractable interactable)
@@ -181,12 +227,20 @@ public class PlayerInteractor : NetworkBehaviour
             }
         }
 
+        bool hasLookTarget = lookPromptsComponent != null
+            || (grabbable != null && !grabbable.IsGrabbed)
+            || (interactable != null && !string.IsNullOrEmpty(interactable.GetInteractionPrompt()));
+
         if (ActionPromptsHUD.Instance != null)
         {
             List<ActionPromptEntry> lookList = null;
             if (lookPromptsComponent != null)
             {
                 lookList = lookPromptsComponent.onLookPrompts;
+            }
+            else if (!hasLookTarget && ShouldShowStartShiftPrompt())
+            {
+                lookList = startShiftPrompts;
             }
 
             List<ActionPromptEntry> holdList = null;
@@ -275,7 +329,7 @@ public class PlayerInteractor : NetworkBehaviour
         return target.transform.root.name.Replace("(Clone)", "").Trim();
     }
 
-    private void ClearFocus()
+    private void ClearFocus(bool allowIdlePrompt)
     {
         currentInteractable = null;
 
@@ -289,6 +343,12 @@ public class PlayerInteractor : NetworkBehaviour
 
         if (ActionPromptsHUD.Instance != null)
         {
+            List<ActionPromptEntry> idleLookList = null;
+            if (allowIdlePrompt && ShouldShowStartShiftPrompt())
+            {
+                idleLookList = startShiftPrompts;
+            }
+
             if (isHolding)
             {
                 ObjectPrompts heldPromptsComponent = playerGrab.HeldObject.GetComponentInParent<ObjectPrompts>();
@@ -297,7 +357,11 @@ public class PlayerInteractor : NetworkBehaviour
                 {
                     holdList = heldPromptsComponent.onHoldPrompts;
                 }
-                ActionPromptsHUD.Instance.SetPrompts(null, holdList);
+                ActionPromptsHUD.Instance.SetPrompts(idleLookList, holdList);
+            }
+            else if (idleLookList != null)
+            {
+                ActionPromptsHUD.Instance.SetPrompts(idleLookList, null);
             }
             else
             {

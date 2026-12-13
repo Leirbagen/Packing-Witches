@@ -42,6 +42,11 @@ public class BoxSealing : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         cursor.Begin();
+        if (InputController.Instance != null)
+        {
+            InputController.Instance.ChangeGameMode(InputMode.Menu);
+        }
+        UpdatePackingUI();
     }
 
     public void ToggleBox()
@@ -78,11 +83,13 @@ public class BoxSealing : MonoBehaviour
             End();
             return;
         }
-        if (Input.GetKeyDown(changeViewKey)) //change for the rewired option
+        if (Input.GetKeyDown(changeViewKey))
         {
             table.View.ToggleView();
         }
+
         Camera tableCamera = table.View.ActiveCamera;
+
         if (lid != null && !lid.IsSealed)
         {
             if (!dragger.IsDragging)
@@ -90,23 +97,37 @@ public class BoxSealing : MonoBehaviour
                 rotator.Tick(lid);
             }
         }
+
         if (lid != null && lid.IsSealed)
         {
             dragger.Release(box);
             dragger.Reset();
             cursor.Tick(false);
-            return;
         }
-        if (lid != null && !lid.IsClosed)
+        else if (lid != null && !lid.IsClosed)
         {
             dragger.Tick(tableCamera, box);
             cursor.Tick(dragger.IsDragging);
+        }
+        else
+        {
+            dragger.Release(box);
+            dragger.Reset();
+            UpdateTaping();
+            cursor.Tick(tape.IsDragging);
+        }
+
+        UpdatePackingUI();
+    }
+
+    private void UpdatePackingUI()
+    {
+        if (table == null || table.View == null || table.View.controlsUI == null || lid == null)
+        {
             return;
         }
-        dragger.Release(box);
-        dragger.Reset();
-        UpdateTaping();
-        cursor.Tick(tape.IsDragging);
+
+        table.View.controlsUI.UpdateState(lid.IsClosed, lid.IsSealed, dragger.IsDragging);
     }
 
     private void UpdateTaping()
@@ -181,7 +202,10 @@ public class BoxSealing : MonoBehaviour
         playerCamera.enabled = true;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        InputController.Instance.ChangeGameMode(InputMode.Gameplay);
+        if (InputController.Instance != null)
+        {
+            InputController.Instance.ChangeGameMode(InputMode.Gameplay);
+        }
         IsActive = false;
         Current = null;
         dragger.Release(box);

@@ -3,10 +3,12 @@ using System.Collections.Generic;
 
 public enum RealInputAction
 {
-    Grab = InputController.Input.GRAB,
-    Pack = InputController.Input.PACK,
+    Interact = InputController.Input.INTERACT,
+    AltInteract = InputController.Input.ALTINTERACT,
     Rest = InputController.Input.REST,
-    Rotate = InputController.Input.ROTATEDER
+    Drop = InputController.Input.DROP,
+    Grab = InputController.Input.GRAB,
+    StartDay = InputController.Input.STARTDAY
 }
 
 [Serializable]

@@ -126,7 +126,7 @@ public class MachineBreakdown : NetworkBehaviour
     {
         if (InputController.Instance != null)
         {
-            return InputController.Instance.GetButton(InputController.Input.GRAB);
+            return InputController.Instance.GetButton(InputController.Input.INTERACT);
         }
 
         return Input.GetKey(repairKey);
@@ -161,7 +161,7 @@ public class MachineBreakdown : NetworkBehaviour
             return $"<color=#FF4444>BROKEN!</color>\n<color=#FFFF00>Repairing... {percent}%</color>";
         }
 
-        return $"<color=#FF4444>{machineName} IS BROKEN!</color>\nHold [{repairKey}] to repair";
+        return $"<color=#FF4444>{machineName} IS BROKEN!</color>\nHold [E] to repair";
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]

@@ -3,11 +3,11 @@ using UnityEngine;
 
 public class CatBowl : NetworkBehaviour, IInteractable
 {
-    public CatController cat; 
+    public CatController cat;
 
     public string GetInteractionPrompt()
     {
-        return "Press [F] to fill food bowl";
+        return "Press [E] to fill food bowl";
     }
 
     public void OnInteract(PlayerRef interactor)

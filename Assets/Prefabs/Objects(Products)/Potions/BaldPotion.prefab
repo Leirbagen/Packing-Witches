@@ -65,6 +65,8 @@ MonoBehaviour:
   _TransportBox: {fileID: 0}
   _TransportLocalPos: {x: 0, y: 0, z: 0}
   _TransportLocalRot: {x: 0, y: 0, z: 0, w: 0}
+  _IsInPackingMode:
+    RawValue: 0
 --- !u!114 &-6190333927473086757
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -79,11 +81,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ObjectPrompts
   onLookPrompts:
   - enabled: 1
-    action: 6
+    action: 13
     label: Grab
   onHoldPrompts:
   - enabled: 1
-    action: 6
+    action: 12
     label: Drop
 --- !u!114 &3173024098741836008
 MonoBehaviour:

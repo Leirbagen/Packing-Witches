@@ -14,7 +14,7 @@ public class MachineUpgrade : NetworkBehaviour
     [Range(0f, 1f)] public float level2FailureChance = 0.35f;
     [Range(0f, 1f)] public float level3FailureChance = 0f;
 
-    public KeyCode upgradeKey = KeyCode.E;
+    public KeyCode upgradeKey = KeyCode.F;
     public float holdDuration = 1.5f;
     public float upgradeDistance = 3.5f;
     public WorldPromptUI worldPrompt;
@@ -134,7 +134,7 @@ public class MachineUpgrade : NetworkBehaviour
     {
         if (InputController.Instance != null)
         {
-            return InputController.Instance.GetButton(InputController.Input.GRAB);
+            return InputController.Instance.GetButton(InputController.Input.ALTINTERACT);
         }
 
         return Input.GetKey(upgradeKey);
@@ -181,7 +181,7 @@ public class MachineUpgrade : NetworkBehaviour
             return $"<color=#FFFF00>Upgrading to Lv.{CurrentLevel + 1}... {percent}%</color>";
         }
 
-        return $"<color=#AAAAAA>Lv.{CurrentLevel}</color> | Hold [{upgradeKey}] to Upgrade (<color=#44FF44>${cost}</color>)";
+        return $"<color=#AAAAAA>Lv.{CurrentLevel}</color> | Hold [F] to Upgrade (<color=#44FF44>${cost}</color>)";
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]

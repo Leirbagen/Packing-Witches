@@ -12,19 +12,16 @@ public class ItemDragger
     [SerializeField] private float verticalMoveSpeed = 0.5f;
 
     [Header("Rotation Keys")]
-    [SerializeField] private KeyCode rotateLeftKey = KeyCode.Q;
-    [SerializeField] private KeyCode rotateRightKey = KeyCode.R;
-    [SerializeField] private KeyCode altRotateRightKey = KeyCode.E;
-    [SerializeField] private KeyCode rotateVerticalForwardKey = KeyCode.F;
-    [SerializeField] private KeyCode rotateVerticalBackwardKey = KeyCode.G;
+    [SerializeField] private KeyCode rotateHorizontalKey = KeyCode.Q;
+    [SerializeField] private KeyCode rotateVerticalKey = KeyCode.E;
 
     [Header("Height Adjustment")]
-    [SerializeField] private KeyCode raiseKey = KeyCode.UpArrow;
-    [SerializeField] private KeyCode lowerKey = KeyCode.DownArrow;
+    [SerializeField] private KeyCode raiseKey = KeyCode.R;
+    [SerializeField] private KeyCode lowerKey = KeyCode.F;
     [SerializeField] private float minHeightOffset = -0.25f;
     [SerializeField] private float maxHeightOffset = 0.8f;
 
-    [Header("Hover Illumination")]
+    [Header("Hover ")]
     [ColorUsage(true, true)]
     [SerializeField] private Color hoverGlowColor = new Color(1.5f, 1.2f, 0.1f, 1f);
 
@@ -81,7 +78,7 @@ public class ItemDragger
 
         SetHighlightedItem(null);
 
-        if (!Input.GetMouseButton(0))
+        if (Input.GetMouseButtonDown(1))
         {
             Release(box);
             return;
@@ -186,15 +183,10 @@ public class ItemDragger
             return;
         }
 
-        bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        bool horizontalPressed = Input.GetKeyDown(rotateHorizontalKey);
+        bool verticalPressed = Input.GetKeyDown(rotateVerticalKey);
 
-        bool rotLeft = Input.GetKeyDown(rotateLeftKey) || (shiftHeld && (Input.GetKeyDown(rotateRightKey) || Input.GetKeyDown(altRotateRightKey)));
-        bool rotRight = !shiftHeld && (Input.GetKeyDown(rotateRightKey) || Input.GetKeyDown(altRotateRightKey));
-
-        bool rotVertBack = Input.GetKeyDown(rotateVerticalBackwardKey) || (shiftHeld && Input.GetKeyDown(rotateVerticalForwardKey));
-        bool rotVertForward = !shiftHeld && Input.GetKeyDown(rotateVerticalForwardKey);
-
-        if (!rotLeft && !rotRight && !rotVertForward && !rotVertBack)
+        if (!horizontalPressed && !verticalPressed)
         {
             return;
         }
@@ -205,23 +197,15 @@ public class ItemDragger
             trackedRotation = targetItem.transform.rotation;
         }
 
-        if (rotLeft)
-        {
-            trackedRotation = Quaternion.AngleAxis(-90f, Vector3.up) * trackedRotation;
-        }
-        if (rotRight)
+        if (horizontalPressed)
         {
             trackedRotation = Quaternion.AngleAxis(90f, Vector3.up) * trackedRotation;
         }
 
-        Vector3 horizontalAxis = GetCameraCardinalRight(cam);
-        if (rotVertForward)
+        if (verticalPressed)
         {
+            Vector3 horizontalAxis = GetCameraCardinalRight(cam);
             trackedRotation = Quaternion.AngleAxis(90f, horizontalAxis) * trackedRotation;
-        }
-        if (rotVertBack)
-        {
-            trackedRotation = Quaternion.AngleAxis(-90f, horizontalAxis) * trackedRotation;
         }
 
         box.RequestRotateItem(targetItem.Object, trackedRotation);

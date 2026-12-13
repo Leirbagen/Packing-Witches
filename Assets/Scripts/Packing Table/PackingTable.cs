@@ -41,14 +41,14 @@ public class PackingTable : NetworkBehaviour, IInteractable
         {
             if (localGrab.HeldObject.TryGetComponent(out BoxContainer held) && onTable == null)
             {
-                return "Press [F] to place the box on the table";
+                return "Press [E] to place the box on the table";
             }
             return string.Empty;
         }
 
         if (onTable != null)
         {
-            return "Press [F] to pack the box";
+            return "Press [E] to pack the box";
         }
         return string.Empty;
     }

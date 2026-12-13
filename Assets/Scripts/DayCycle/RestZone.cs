@@ -12,7 +12,7 @@ public class RestZone : NetworkBehaviour, IInteractable
     {
         if (DayManager.Instance.CurrentPhase == DayPhase.Morning)
         {
-            return "Rest Zone\n<color=#FFA500>Cannot rest during the morning (you can start the shift with C for now)</color>";
+            return "Rest Zone\n<color=#FFA500>Cannot rest during the morning (you can start the shift with T for now)</color>";
         }
 
         if (DayManager.Instance.CurrentPhase == DayPhase.ActiveShift)

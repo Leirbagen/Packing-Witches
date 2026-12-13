@@ -7,6 +7,7 @@ public class PackingTableView : MonoBehaviour
     public GameObject tapeObject;
     public GameObject panel;
     public LayerMask tapeLayer;
+    public PackingControlsUI controlsUI;
 
     [Header("Gameplay HUD to Hide")]
     [SerializeField] private GameObject[] hudObjectsToHide;
@@ -20,6 +21,14 @@ public class PackingTableView : MonoBehaviour
                 return sideCamera;
             }
             return topCamera;
+        }
+    }
+
+    private void Awake()
+    {
+        if (tapeObject != null)
+        {
+            tapeObject.SetActive(true);
         }
     }
 
@@ -37,6 +46,10 @@ public class PackingTableView : MonoBehaviour
         {
             tapeObject.SetActive(true);
         }
+        if (controlsUI != null)
+        {
+            controlsUI.ResetState();
+        }
     }
 
     public void Hide()
@@ -47,10 +60,6 @@ public class PackingTableView : MonoBehaviour
         if (panel != null)
         {
             panel.SetActive(false);
-        }
-        if (tapeObject != null)
-        {
-            tapeObject.SetActive(false);
         }
     }
 
