@@ -47,12 +47,22 @@ public class DaySummaryUI : MonoBehaviour
         else if (isShowing)
         {
             RefreshSummaryTexts();
+            EnsureCursorUnlocked();
+
+            if (DayManager.Instance.HasStateAuthority)
+            {
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+                {
+                    OnNextDayClicked();
+                }
+            }
         }
     }
 
     private void OpenSummary()
     {
         isShowing = true;
+        CloseActiveStationViews();
         RefreshSummaryTexts();
 
         bool isHost = DayManager.Instance.HasStateAuthority;
@@ -70,10 +80,44 @@ public class DaySummaryUI : MonoBehaviour
         if (summaryPanel != null)
         {
             summaryPanel.SetActive(true);
+            summaryPanel.transform.SetAsLastSibling();
         }
 
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        if (InputController.Instance != null)
+        {
+            InputController.Instance.ChangeGameMode(InputMode.Menu);
+        }
+
+        EnsureCursorUnlocked();
+    }
+
+    private void CloseActiveStationViews()
+    {
+        if (BoxSealing.IsActive && BoxSealing.Current != null)
+        {
+            BoxSealing.Current.End();
+        }
+
+        RecordingCamera[] cameras = FindObjectsByType<RecordingCamera>(FindObjectsSortMode.None);
+        for (int i = 0; i < cameras.Length; i++)
+        {
+            if (cameras[i] != null)
+            {
+                cameras[i].ForceCancelRecording();
+            }
+        }
+    }
+
+    private void EnsureCursorUnlocked()
+    {
+        if (Cursor.lockState != CursorLockMode.None)
+        {
+            Cursor.lockState = CursorLockMode.None;
+        }
+        if (!Cursor.visible)
+        {
+            Cursor.visible = true;
+        }
     }
 
     private void RefreshSummaryTexts()
@@ -110,8 +154,13 @@ public class DaySummaryUI : MonoBehaviour
             summaryPanel.SetActive(false);
         }
 
-        if (!ShopTerminal.IsOpen)
+        bool anyModalOpen = ShopTerminal.IsOpen || BoxSealing.IsActive || CandleMolderUI.IsOpen;
+        if (!anyModalOpen)
         {
+            if (InputController.Instance != null)
+            {
+                InputController.Instance.ChangeGameMode(InputMode.Gameplay);
+            }
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }

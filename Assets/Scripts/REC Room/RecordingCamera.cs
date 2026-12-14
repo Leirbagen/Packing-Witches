@@ -52,6 +52,23 @@ public class RecordingCamera : NetworkBehaviour, IInteractable
         return "Place a product on the recording table first";
     }
 
+    public void ForceCancelRecording()
+    {
+        if (HasStateAuthority && IsRecording)
+        {
+            IsRecording = false;
+            PlayerRef cameraman = CurrentCameraman;
+            CurrentCameraman = PlayerRef.None;
+            RPC_BroadcastRecordingState(false, cameraman);
+            return;
+        }
+
+        if (IsRecording && Runner != null && CurrentCameraman == Runner.LocalPlayer)
+        {
+            RestoreLocalCameraAndHud();
+        }
+    }
+
     public void OnInteract(PlayerRef interactor)
     {
         if (Object == null || !Object.IsValid || IsRecording || displayZone == null)
@@ -120,6 +137,34 @@ public class RecordingCamera : NetworkBehaviour, IInteractable
         CurrentCameraman = PlayerRef.None;
     }
 
+    private void RestoreLocalCameraAndHud()
+    {
+        if (tripodCamera != null)
+        {
+            tripodCamera.gameObject.SetActive(false);
+        }
+
+        if (storedPlayerCamera != null)
+        {
+            storedPlayerCamera.enabled = true;
+        }
+
+        if (playerHUD != null)
+        {
+            playerHUD.SetActive(true);
+        }
+
+        if (recCanvas != null)
+        {
+            recCanvas.SetActive(false);
+        }
+
+        if (worldPrompt != null)
+        {
+            worldPrompt.gameObject.SetActive(true);
+        }
+    }
+
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_BroadcastRecordingState(NetworkBool isStarting, PlayerRef interactor)
     {
@@ -167,30 +212,7 @@ public class RecordingCamera : NetworkBehaviour, IInteractable
             }
             else
             {
-                if (tripodCamera != null)
-                {
-                    tripodCamera.gameObject.SetActive(false);
-                }
-
-                if (storedPlayerCamera != null)
-                {
-                    storedPlayerCamera.enabled = true;
-                }
-
-                if (playerHUD != null)
-                {
-                    playerHUD.SetActive(true);
-                }
-
-                if (recCanvas != null)
-                {
-                    recCanvas.SetActive(false);
-                }
-
-                if (worldPrompt != null)
-                {
-                    worldPrompt.gameObject.SetActive(true);
-                }
+                RestoreLocalCameraAndHud();
             }
         }
     }
