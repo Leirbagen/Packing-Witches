@@ -31,6 +31,12 @@ public class PackingTableView : MonoBehaviour
 
     private void Awake()
     {
+        sideActive = false;
+        ApplyCameras(false);
+        if (panel != null)
+        {
+            panel.SetActive(false);
+        }
         if (tapeObject != null)
         {
             tapeObject.SetActive(true);
