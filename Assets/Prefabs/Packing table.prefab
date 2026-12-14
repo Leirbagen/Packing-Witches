@@ -1309,7 +1309,7 @@ MonoBehaviour:
     m_Bits: 256
   shelfLayer:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 2048
   controlsUI: {fileID: 0}
   hudObjectsToHide: []
 --- !u!114 &4879596029127555035

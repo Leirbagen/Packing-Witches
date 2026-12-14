@@ -35,20 +35,52 @@ public class BoxSpawner : NetworkBehaviour
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    private void RPC_SpawnBox(NetworkObject tableObject)
+private void RPC_SpawnBox(NetworkObject tableObject)
+{
+    Debug.Log($"[BoxSpawner] RPC recibido. StateAuthority: {Object.HasStateAuthority}");
+
+    if (!boxPrefab.IsValid)
     {
-        if (!boxPrefab.IsValid || tableObject == null)
-        {
-            return;
-        }
-        if (!tableObject.TryGetComponent(out PackingTable table))
-        {
-            return;
-        }
-        if (table.Slot.FindBox() != null)
-        {
-            return;
-        }
-        Runner.Spawn(boxPrefab, table.Slot.Position, table.Slot.Rotation);
+        Debug.LogError("[BoxSpawner] boxPrefab no es válido.");
+        return;
     }
+
+    if (tableObject == null)
+    {
+        Debug.LogError("[BoxSpawner] tableObject es null.");
+        return;
+    }
+
+    if (!tableObject.TryGetComponent(out PackingTable table))
+    {
+        Debug.LogError("[BoxSpawner] No se encontró PackingTable.");
+        return;
+    }
+
+    if (table.Slot == null)
+    {
+        Debug.LogError("[BoxSpawner] Slot es null.");
+        return;
+    }
+
+    if (table.Slot.FindBox() != null)
+    {
+        Debug.Log("[BoxSpawner] El slot ya contiene una caja.");
+        return;
+    }
+
+    NetworkObject spawnedBox = Runner.Spawn(
+        boxPrefab,
+        table.Slot.Position,
+        table.Slot.Rotation
+    );
+
+    if (spawnedBox == null)
+    {
+        Debug.LogError("[BoxSpawner] Runner.Spawn devolvió null.");
+        return;
+    }
+
+    Debug.Log($"[BoxSpawner] Caja creada: {spawnedBox.name}");
+}
 }
