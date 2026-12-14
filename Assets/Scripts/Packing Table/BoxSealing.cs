@@ -85,7 +85,7 @@ public class BoxSealing : MonoBehaviour
 
     private void Update()
     {
-        if (!IsActive)
+        if (!IsActive || Current != this)
         {
             return;
         }
@@ -99,6 +99,10 @@ public class BoxSealing : MonoBehaviour
             table.View.ToggleView();
         }
 
+        if (table == null || table.View == null)
+        {
+            return;
+        }
         Camera tableCamera = table.View.ActiveCamera;
         if (lid != null)
         {
@@ -253,7 +257,7 @@ public class BoxSealing : MonoBehaviour
 
     private void OnDisable()
     {
-        if (IsActive)
+        if (IsActive && Current == this)
         {
             cursor.Restore();
         }
