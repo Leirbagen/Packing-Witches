@@ -30,46 +30,17 @@ public class PackingTable : NetworkBehaviour, IInteractable
     public string GetInteractionPrompt()
     {
         PlayerGrab localGrab = PlayerLookup.FindLocalGrab();
-        if (localGrab == null)
+        if (localGrab == null || localGrab.IsHolding)
         {
             return string.Empty;
         }
-
-        BoxContainer onTable = slot.FindBox();
-
-        if (localGrab.IsHolding && localGrab.HeldObject != null)
-        {
-            if (localGrab.HeldObject.TryGetComponent(out BoxContainer held) && onTable == null)
-            {
-                return "Press [E] to place the box on the table";
-            }
-            return string.Empty;
-        }
-
-        if (onTable != null)
-        {
-            return "Press [E] to pack the box";
-        }
-        return string.Empty;
+        return "Press [E] to use the packing table";
     }
 
     public void OnInteract(PlayerRef interactor)
     {
         PlayerGrab localGrab = PlayerLookup.FindLocalGrab();
-        if (localGrab == null)
-        {
-            return;
-        }
-        if (localGrab.IsHolding && localGrab.HeldObject != null)
-        {
-            if (localGrab.HeldObject.TryGetComponent(out BoxContainer held))
-            {
-                RPC_PlaceBox(interactor);
-            }
-            return;
-        }
-        BoxContainer box = slot.FindBox();
-        if (box == null)
+        if (localGrab == null || localGrab.IsHolding)
         {
             return;
         }
@@ -83,8 +54,11 @@ public class PackingTable : NetworkBehaviour, IInteractable
         {
             playerInteractor = localGrab.GetComponentInChildren<PlayerInteractor>();
         }
-        Camera playerCamera = playerInteractor.PlayerCamera;
-        sealing.Begin(this, box, playerCamera);
+        if (sealing == null || playerInteractor == null)
+        {
+            return;
+        }
+        sealing.Begin(this, slot.FindBox(), playerInteractor.PlayerCamera);
     }
 
     public void RequestUnpackToStaging(BoxContainer box)

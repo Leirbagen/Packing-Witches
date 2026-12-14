@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 8179833092134260504}
   - component: {fileID: 2834736296765631429}
   m_Layer: 6
-  m_Name: Cube (4)
+  m_Name: Pared 4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -492,7 +492,7 @@ GameObject:
   - component: {fileID: 1452865723881137323}
   - component: {fileID: 6166986778795748470}
   m_Layer: 6
-  m_Name: Cube (2)
+  m_Name: Pared 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -814,6 +814,11 @@ MonoBehaviour:
   lids:
   - {fileID: 2360151540033841741}
   - {fileID: 714038756804204384}
+  walls:
+  - {fileID: 2625535762066018727}
+  - {fileID: 3452473263142491449}
+  - {fileID: 4124655419734354173}
+  - {fileID: 251957600404313041}
   tapeLine: {fileID: 39130607220741755}
   tapeStrip: {fileID: 344249787272412389}
   tapeLength: 0.9
@@ -834,7 +839,7 @@ GameObject:
   - component: {fileID: 2435338518859087428}
   - component: {fileID: 1293073361165602812}
   m_Layer: 6
-  m_Name: Cube (5)
+  m_Name: Pared 2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -977,7 +982,7 @@ GameObject:
   - component: {fileID: 7319797485140214816}
   - component: {fileID: 7749907952371145697}
   m_Layer: 6
-  m_Name: Cube (3)
+  m_Name: Pared 3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

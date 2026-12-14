@@ -7,11 +7,16 @@ public class PackingTableView : MonoBehaviour
     public GameObject tapeObject;
     public GameObject panel;
     public LayerMask tapeLayer;
+    public LayerMask shelfLayer;
     public PackingControlsUI controlsUI;
 
     [Header("Gameplay HUD to Hide")]
     [SerializeField] private GameObject[] hudObjectsToHide;
     private bool sideActive;
+    public bool isSideActive
+    {
+        get { return sideActive && sideCamera != null; }
+    }
     public Camera ActiveCamera
     {
         get

@@ -1,28 +1,54 @@
+using TMPro;
 using Fusion;
 using UnityEngine;
 
-public class BoxSpawner : NetworkBehaviour, IInteractable
+public class BoxSpawner : NetworkBehaviour
 {
     public string boxName = "Box";
     public NetworkPrefabRef boxPrefab;
-    public Transform spawnPoint;
+    [SerializeField] private TMP_Text signText;
+    [SerializeField] private string signLabel = "";
 
-    public string GetInteractionPrompt()
+    private void Awake()
     {
-        return $"Press E to instantiate {boxName}";
+        if (signText == null)
+        {
+            return;
+        }
+        if (string.IsNullOrEmpty(signLabel))
+        {
+            signText.text = boxName;
+        }
+        else
+        {
+            signText.text = signLabel;
+        }
     }
 
-    public void OnInteract(PlayerRef interactor)
+    public void RequestSpawn(PackingTable table)
     {
-        RPC_SpawnBox();
+        if (table == null)
+        {
+            return;
+        }
+        RPC_SpawnBox(table.Object);
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    private void RPC_SpawnBox()
+    private void RPC_SpawnBox(NetworkObject tableObject)
     {
-        if (boxPrefab.IsValid)
+        if (!boxPrefab.IsValid || tableObject == null)
         {
-            Runner.Spawn(boxPrefab, spawnPoint.position, spawnPoint.rotation);
+            return;
         }
+        if (!tableObject.TryGetComponent(out PackingTable table))
+        {
+            return;
+        }
+        if (table.Slot.FindBox() != null)
+        {
+            return;
+        }
+        Runner.Spawn(boxPrefab, table.Slot.Position, table.Slot.Rotation);
     }
 }

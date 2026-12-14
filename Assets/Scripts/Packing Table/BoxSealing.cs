@@ -17,19 +17,17 @@ public class BoxSealing : MonoBehaviour
 
     public void Begin(PackingTable packingTable, BoxContainer target, Camera localCamera)
     {
-        if (IsActive || packingTable == null || target == null || localCamera == null)
+        if (IsActive || packingTable == null || localCamera == null)
         {
             return;
         }
-        BoxLid targetLid = target.GetComponent<BoxLid>();
-        if (targetLid == null || packingTable.View == null || packingTable.View.topCamera == null)
+        if (packingTable.View == null || packingTable.View.topCamera == null)
         {
             return;
         }
         playerCamera = localCamera;
         table = packingTable;
-        box = target;
-        lid = targetLid;
+        SetBox(target);
         tape.Reset();
         dragger.Reset();
         rotator.Reset();
@@ -38,7 +36,10 @@ public class BoxSealing : MonoBehaviour
         SetWorldPromptsVisible(false);
         playerCamera.enabled = false;
         table.View.Show();
-        table.RequestUnpackToStaging(box);
+        if (box != null)
+        {
+            table.RequestUnpackToStaging(box);
+        }
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         cursor.Begin();
@@ -47,6 +48,16 @@ public class BoxSealing : MonoBehaviour
             InputController.Instance.ChangeGameMode(InputMode.Menu);
         }
         UpdatePackingUI();
+    }
+
+    private void SetBox(BoxContainer target)
+    {
+        box = target;
+        lid = null;
+        if (target != null)
+        {
+            lid = target.GetComponent<BoxLid>();
+        }
     }
 
     public void ToggleBox()
@@ -89,22 +100,44 @@ public class BoxSealing : MonoBehaviour
         }
 
         Camera tableCamera = table.View.ActiveCamera;
-
-        if (lid != null && !lid.IsSealed)
+        if (lid != null)
+        {
+            if (table.View.isSideActive)
+            {
+                lid.UpdateWallVisibility(table.View.ActiveCamera);
+            }
+            else
+            {
+                lid.ShowAllWalls();
+            }
+        }
+        BoxContainer onSlot = table.Slot.FindBox();
+        if (onSlot != box)
+        {
+            SetBox(onSlot);
+            tape.Reset();
+            dragger.Reset();
+        }
+        if (box == null || lid == null)
+        {
+            cursor.Tick(false);
+            TryClickShelf(tableCamera);
+            return;
+        }
+        if (!lid.IsSealed)
         {
             if (!dragger.IsDragging)
             {
                 rotator.Tick(lid);
             }
         }
-
-        if (lid != null && lid.IsSealed)
+        if (lid.IsSealed)
         {
             dragger.Release(box);
             dragger.Reset();
             cursor.Tick(false);
         }
-        else if (lid != null && !lid.IsClosed)
+        else if (!lid.IsClosed)
         {
             dragger.Tick(tableCamera, box);
             cursor.Tick(dragger.IsDragging);
@@ -116,7 +149,6 @@ public class BoxSealing : MonoBehaviour
             UpdateTaping();
             cursor.Tick(tape.IsDragging);
         }
-
         UpdatePackingUI();
     }
 
@@ -211,6 +243,10 @@ public class BoxSealing : MonoBehaviour
         dragger.Release(box);
         dragger.Reset();
         box = null;
+        if (lid != null)
+        {
+            lid.ShowAllWalls();
+        }
         lid = null;
         table = null;
     }
@@ -231,6 +267,28 @@ public class BoxSealing : MonoBehaviour
             {
                 prompt.visualContainer.SetActive(visible);
             }
+        }
+    }
+
+    private void TryClickShelf(Camera cam)
+    {
+        if (!Input.GetMouseButtonDown(0))
+        {
+            return;
+        }
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        {
+            return;
+        }
+        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        if (!Physics.Raycast(ray, out RaycastHit hit, 20f, table.View.shelfLayer))
+        {
+            return;
+        }
+        BoxSpawner spawner = hit.collider.GetComponentInParent<BoxSpawner>();
+        if (spawner != null)
+        {
+            spawner.RequestSpawn(table);
         }
     }
 }
