@@ -121,11 +121,13 @@ public class BoxSealing : MonoBehaviour
             SetBox(onSlot);
             tape.Reset();
             dragger.Reset();
+            SetWorldPromptsVisible(false);
         }
         if (box == null || lid == null)
         {
             cursor.Tick(false);
             TryClickShelf(tableCamera);
+            UpdatePackingUI();
             return;
         }
         if (!lid.IsSealed)
@@ -143,7 +145,7 @@ public class BoxSealing : MonoBehaviour
         }
         else if (!lid.IsClosed)
         {
-            dragger.Tick(tableCamera, box);
+            dragger.Tick(tableCamera, box, table.View.controlsUI);
             cursor.Tick(dragger.IsDragging);
         }
         else
@@ -158,8 +160,16 @@ public class BoxSealing : MonoBehaviour
 
     private void UpdatePackingUI()
     {
-        if (table == null || table.View == null || table.View.controlsUI == null || lid == null)
+        if (table == null || table.View == null || table.View.controlsUI == null)
         {
+            return;
+        }
+
+        table.View.controlsUI.UpdateCapacity(box);
+
+        if (box == null || lid == null)
+        {
+            table.View.controlsUI.SetNoBoxState();
             return;
         }
 
@@ -229,11 +239,16 @@ public class BoxSealing : MonoBehaviour
             }
         }
 
-        if (table != null)
+        if (table != null && table.View != null)
         {
+            if (table.View.controlsUI != null)
+            {
+                table.View.controlsUI.ResetState();
+            }
             table.View.Hide();
         }
 
+        SetWorldPromptsVisible(true);
         cursor.Restore();
         playerCamera.enabled = true;
         Cursor.lockState = CursorLockMode.Locked;
@@ -259,17 +274,29 @@ public class BoxSealing : MonoBehaviour
     {
         if (IsActive && Current == this)
         {
+            SetWorldPromptsVisible(true);
             cursor.Restore();
         }
     }
 
     private void SetWorldPromptsVisible(bool visible)
     {
-        foreach (WorldPromptUI prompt in FindObjectsByType<WorldPromptUI>(FindObjectsSortMode.None))
+        WorldPromptUI[] prompts = FindObjectsByType<WorldPromptUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < prompts.Length; i++)
         {
+            WorldPromptUI prompt = prompts[i];
+            if (prompt == null)
+            {
+                continue;
+            }
+
             if (prompt.visualContainer != null)
             {
                 prompt.visualContainer.SetActive(visible);
+            }
+            else if (prompt.TryGetComponent(out Canvas promptCanvas))
+            {
+                promptCanvas.enabled = visible;
             }
         }
     }

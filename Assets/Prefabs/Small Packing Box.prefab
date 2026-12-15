@@ -669,6 +669,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BoxContainer
   boxName: Small Box
   size: 0
+  maxItems: 4
   _PackedItemIDs: 
   _HasStamp:
     RawValue: 0
@@ -684,6 +685,7 @@ MonoBehaviour:
   _TableSlotPos: {x: 0, y: 0, z: 0}
   _TableSlotRot: {x: 0, y: 0, z: 0, w: 0}
   contentZone: {fileID: 6887998080943853470}
+  floorCollider: {fileID: 1417713067117676974}
   itemLayer:
     serializedVersion: 2
     m_Bits: 64
@@ -699,6 +701,7 @@ MonoBehaviour:
   dragGain: 15
   maxDragSpeed: 6
   dragTimeout: 0.5
+  freezeRotationOnDrop: 0
 --- !u!114 &-8425671465947529421
 MonoBehaviour:
   m_ObjectHideFlags: 0
