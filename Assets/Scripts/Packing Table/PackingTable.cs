@@ -114,6 +114,8 @@ public class PackingTable : NetworkBehaviour, IInteractable
             return;
         }
 
+        box.PlaceOnTable(slot.Position, slot.Rotation);
+
         if (box.ContentsLocked)
         {
             return;
@@ -124,8 +126,6 @@ public class PackingTable : NetworkBehaviour, IInteractable
         {
             return;
         }
-
-        box.PlaceOnTable(slot.Position, slot.Rotation);
 
         if (lid != null && lid.IsClosed)
         {
@@ -159,6 +159,24 @@ public class PackingTable : NetworkBehaviour, IInteractable
             activePackingItems.Add(item);
             Vector3 targetPos = FindFreeStagingPosition(cols, ref slotIndex);
             item.PlaceAtStagingPoint(targetPos, stagingOrigin.rotation);
+
+            if (item.TryGetComponent(out GrabbableObject itemGrabbable))
+            {
+                itemGrabbable.LockPhysics = true;
+            }
+
+            if (item.TryGetComponent(out Rigidbody itemRb))
+            {
+                if (!itemRb.isKinematic)
+                {
+                    itemRb.linearVelocity = Vector3.zero;
+                    itemRb.angularVelocity = Vector3.zero;
+                }
+                itemRb.isKinematic = true;
+                itemRb.useGravity = false;
+                itemRb.constraints = RigidbodyConstraints.FreezeRotation;
+            }
+
             slotIndex++;
         }
 
@@ -211,7 +229,13 @@ public class PackingTable : NetworkBehaviour, IInteractable
         {
             for (int i = 0; i < itemsToReturn.Count; i++)
             {
-                itemsToReturn[i].ExitPackingMode();
+                PackableItem item = itemsToReturn[i];
+                GrabbableObject grabbable = item.GetComponent<GrabbableObject>();
+                if (grabbable == null || !grabbable.IsGrabbed)
+                {
+                    RestoreNormalPhysics(item);
+                }
+                item.ExitPackingMode();
             }
             box.RefreshContents();
             return;
@@ -229,6 +253,8 @@ public class PackingTable : NetworkBehaviour, IInteractable
                 item.ExitPackingMode();
                 continue;
             }
+
+            RestoreNormalPhysics(item);
 
             if (zoneBounds.Contains(item.transform.position))
             {
@@ -248,6 +274,29 @@ public class PackingTable : NetworkBehaviour, IInteractable
         }
 
         box.RefreshContents();
+    }
+
+    private void RestoreNormalPhysics(PackableItem item)
+    {
+        if (item == null)
+        {
+            return;
+        }
+
+        if (item.TryGetComponent(out GrabbableObject grabbable))
+        {
+            grabbable.LockPhysics = false;
+        }
+
+        if (item.TryGetComponent(out Rigidbody rb))
+        {
+            if (rb.isKinematic)
+            {
+                rb.isKinematic = false;
+                rb.useGravity = true;
+            }
+            rb.constraints = RigidbodyConstraints.None;
+        }
     }
 
     private Vector3 GetInteriorBoxSlot(BoxCollider zone, int index)

@@ -11,19 +11,18 @@ public class ItemDragger
     [SerializeField] private float liftAboveBox = 0.08f;
     [SerializeField] private float verticalMoveSpeed = 0.5f;
 
-    [Header("Rotation Keys")]
     [SerializeField] private KeyCode rotateHorizontalKey = KeyCode.Q;
     [SerializeField] private KeyCode rotateVerticalKey = KeyCode.E;
 
-    [Header("Height Adjustment")]
     [SerializeField] private KeyCode raiseKey = KeyCode.R;
     [SerializeField] private KeyCode lowerKey = KeyCode.F;
     [SerializeField] private float minHeightOffset = -0.25f;
     [SerializeField] private float maxHeightOffset = 0.8f;
 
-    [Header("Hover ")]
     [ColorUsage(true, true)]
-    [SerializeField] private Color hoverGlowColor = new Color(1.5f, 1.2f, 0.1f, 1f);
+    [SerializeField] private Color hoverGlowColor = Color.yellow;
+
+    [SerializeField] private PlacementIndicator placementIndicator = new PlacementIndicator();
 
     private readonly List<RaycastResult> uiRaycastResults = new List<RaycastResult>();
     private MaterialPropertyBlock highlightBlock;
@@ -44,6 +43,7 @@ public class ItemDragger
     public void Reset()
     {
         SetHighlightedItem(null);
+        placementIndicator.Hide();
         dragged = null;
         hovered = null;
         trackedRotItem = null;
@@ -51,16 +51,18 @@ public class ItemDragger
         heightOffset = 0f;
     }
 
-    public void Tick(Camera cam, BoxContainer box)
+    public void Tick(Camera cam, BoxContainer box, PackingControlsUI controlsUI = null)
     {
         if (cam == null || box == null)
         {
             SetHighlightedItem(null);
+            placementIndicator.Hide();
             return;
         }
 
         if (dragged == null)
         {
+            placementIndicator.Hide();
             UpdateHover(cam, box);
             SetHighlightedItem(hovered);
 
@@ -78,12 +80,6 @@ public class ItemDragger
 
         SetHighlightedItem(null);
 
-        if (Input.GetMouseButtonDown(1))
-        {
-            Release(box);
-            return;
-        }
-
         HandleRotationInput(cam, box, dragged);
 
         if (Input.GetKey(raiseKey))
@@ -95,6 +91,22 @@ public class ItemDragger
             heightOffset -= verticalMoveSpeed * Time.deltaTime;
         }
         heightOffset = Mathf.Clamp(heightOffset, minHeightOffset, maxHeightOffset);
+
+        placementIndicator.Tick(dragged, box);
+
+        if (Input.GetMouseButtonDown(1))
+        {
+            if (placementIndicator.IsValidPlacement)
+            {
+                Release(box);
+                return;
+            }
+
+            if (placementIndicator.IsBoxFull && controlsUI != null)
+            {
+                controlsUI.ShowBoxFullNotice(box);
+            }
+        }
 
         Ray ray = cam.ScreenPointToRay(Input.mousePosition);
         Plane plane = new Plane(Vector3.up, new Vector3(0f, planeY, 0f));
@@ -111,7 +123,7 @@ public class ItemDragger
         if (timer >= sendInterval)
         {
             timer = 0f;
-            box.RequestDragMove(dragged.Object, target);
+            box.RequestDragMove(dragged.Object, target, trackedRotation);
         }
     }
 
@@ -163,6 +175,13 @@ public class ItemDragger
         SetHighlightedItem(null);
         dragged = item;
 
+        float snappedBoxYaw = Mathf.Round(box.transform.eulerAngles.y / 90f) * 90f;
+        Quaternion uprightRotation = Quaternion.Euler(0f, snappedBoxYaw, 0f);
+
+        trackedRotItem = item;
+        trackedRotation = uprightRotation;
+        box.RequestDragStart(item.Object, uprightRotation);
+
         if (box.contentZone != null)
         {
             planeY = box.contentZone.bounds.max.y + liftAboveBox;
@@ -174,6 +193,7 @@ public class ItemDragger
 
         heightOffset = 0f;
         timer = sendInterval;
+        placementIndicator.Tick(dragged, box);
     }
 
     private void HandleRotationInput(Camera cam, BoxContainer box, PackableItem targetItem)
@@ -342,6 +362,7 @@ public class ItemDragger
 
     public void Release(BoxContainer box)
     {
+        placementIndicator.Hide();
         if (dragged != null && box != null)
         {
             box.RequestDragEnd(dragged.Object);
