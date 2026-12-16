@@ -1076,7 +1076,7 @@ GameObject:
   - component: {fileID: 1755798563225600903}
   - component: {fileID: 2514165725776535821}
   - component: {fileID: 1471154684412106855}
-  - component: {fileID: 5334304849403163247}
+  - component: {fileID: -9144166469966127105}
   m_Layer: 6
   m_Name: Cart
   m_TagString: Untagged
@@ -1130,7 +1130,7 @@ MonoBehaviour:
   NetworkedBehaviours:
   - {fileID: 1471154684412106855}
   - {fileID: 2514165725776535821}
-  - {fileID: 5334304849403163247}
+  - {fileID: -9144166469966127105}
   ForceRemoteRenderTimeframe: 0
 --- !u!54 &1755798563225600903
 Rigidbody:
@@ -1222,7 +1222,7 @@ MonoBehaviour:
     MinImpactfulCollisionAlignment: 0.3
     ImpactStartCorrectionTime: 0.1
     ImpactCorrectionTimeComplete: 0.3
---- !u!114 &5334304849403163247
+--- !u!114 &-9144166469966127105
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1239,12 +1239,14 @@ MonoBehaviour:
   _CurrentHolder: {fileID: 0}
   holdPositionOffset: {x: 0, y: 0, z: 0}
   holdRotationOffset: {x: 0, y: 0, z: 0}
-  holdDistance: 2
-  followGain: 50
-  maxSpeed: 1000
-  maxAcceleration: 40
-  turnGain: 50
-  maxTurnSpeed: 7
+  distanceInFront: 2.4
+  deadZone: 0.1
+  followSpeed: 60
+  damping: 9
+  maxSpeed: 50
+  maxAcceleration: 35
+  turnSpeed: 10
+  maxAngularSpeed: 7
 --- !u!1 &6929455580617358217
 GameObject:
   m_ObjectHideFlags: 0
