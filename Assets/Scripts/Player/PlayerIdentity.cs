@@ -7,11 +7,13 @@ public class PlayerPalette
 {
     public Color labelColor = Color.white;
     public Color[] partColors;
+    public Color[] shiftPartColors;
 }
 
 public class PlayerIdentity : NetworkBehaviour
 {
     public Renderer[] playerRenderers;
+    public Renderer[] shiftRenderers;
     public TMP_Text nameLabel;
 
     public PlayerPalette[] playerPalettes = new PlayerPalette[4];
@@ -82,11 +84,29 @@ public class PlayerIdentity : NetworkBehaviour
             return;
         }
 
-        for (int i = 0; i < playerRenderers.Length; i++)
+        ApplyColorsToRenderers(playerRenderers, palette.partColors);
+
+        Color[] colorsForShift = palette.partColors;
+        if (palette.shiftPartColors != null && palette.shiftPartColors.Length > 0)
         {
-            if (i < palette.partColors.Length)
+            colorsForShift = palette.shiftPartColors;
+        }
+
+        ApplyColorsToRenderers(shiftRenderers, colorsForShift);
+    }
+
+    private void ApplyColorsToRenderers(Renderer[] renderers, Color[] colors)
+    {
+        if (renderers == null || colors == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] != null && i < colors.Length)
             {
-                playerRenderers[i].material.color = palette.partColors[i];
+                renderers[i].material.color = colors[i];
             }
         }
     }

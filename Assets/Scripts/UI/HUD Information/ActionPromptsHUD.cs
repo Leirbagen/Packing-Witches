@@ -23,6 +23,9 @@ public class ActionPromptsHUD : MonoBehaviour
     [SerializeField] private List<ActionSpriteMapping> actionSprites = new List<ActionSpriteMapping>();
 
     private readonly List<GameObject> spawnedRows = new List<GameObject>();
+    private readonly List<ActionPromptEntry> currentLookPrompts = new List<ActionPromptEntry>();
+    private readonly List<ActionPromptEntry> currentHoldPrompts = new List<ActionPromptEntry>();
+    private readonly List<ActionPromptEntry> currentPlayerPrompts = new List<ActionPromptEntry>();
     private readonly List<ActionPromptEntry> activeBuffer = new List<ActionPromptEntry>();
     private readonly List<ActionPromptEntry> displayedEntries = new List<ActionPromptEntry>();
 
@@ -39,33 +42,79 @@ public class ActionPromptsHUD : MonoBehaviour
 
     public void SetPrompts(List<ActionPromptEntry> lookPrompts, List<ActionPromptEntry> holdPrompts)
     {
-        activeBuffer.Clear();
-
+        currentLookPrompts.Clear();
         if (lookPrompts != null)
         {
             for (int i = 0; i < lookPrompts.Count; i++)
             {
                 if (lookPrompts[i].enabled)
                 {
-                    activeBuffer.Add(lookPrompts[i]);
+                    currentLookPrompts.Add(lookPrompts[i]);
                 }
             }
         }
 
+        currentHoldPrompts.Clear();
         if (holdPrompts != null)
         {
             for (int i = 0; i < holdPrompts.Count; i++)
             {
                 if (holdPrompts[i].enabled)
                 {
-                    activeBuffer.Add(holdPrompts[i]);
+                    currentHoldPrompts.Add(holdPrompts[i]);
                 }
             }
         }
 
+        RefreshCombinedPrompts();
+    }
+
+    public void SetPlayerPrompts(List<ActionPromptEntry> playerPrompts)
+    {
+        currentPlayerPrompts.Clear();
+        if (playerPrompts != null)
+        {
+            for (int i = 0; i < playerPrompts.Count; i++)
+            {
+                if (playerPrompts[i].enabled)
+                {
+                    currentPlayerPrompts.Add(playerPrompts[i]);
+                }
+            }
+        }
+
+        RefreshCombinedPrompts();
+    }
+
+    public void ClearPrompts()
+    {
+        currentLookPrompts.Clear();
+        currentHoldPrompts.Clear();
+        RefreshCombinedPrompts();
+    }
+
+    private void RefreshCombinedPrompts()
+    {
+        activeBuffer.Clear();
+
+        for (int i = 0; i < currentLookPrompts.Count; i++)
+        {
+            activeBuffer.Add(currentLookPrompts[i]);
+        }
+
+        for (int i = 0; i < currentHoldPrompts.Count; i++)
+        {
+            activeBuffer.Add(currentHoldPrompts[i]);
+        }
+
+        for (int i = 0; i < currentPlayerPrompts.Count; i++)
+        {
+            activeBuffer.Add(currentPlayerPrompts[i]);
+        }
+
         if (activeBuffer.Count == 0)
         {
-            ClearPrompts();
+            ClearSpawnedRows();
             return;
         }
 
@@ -83,7 +132,7 @@ public class ActionPromptsHUD : MonoBehaviour
         RebuildRows();
     }
 
-    public void ClearPrompts()
+    private void ClearSpawnedRows()
     {
         if (displayedEntries.Count == 0 && spawnedRows.Count == 0)
         {

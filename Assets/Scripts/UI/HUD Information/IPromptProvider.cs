@@ -8,7 +8,8 @@ public enum RealInputAction
     Rest = InputController.Input.REST,
     Drop = InputController.Input.DROP,
     Grab = InputController.Input.GRAB,
-    StartDay = InputController.Input.STARTDAY
+    StartDay = InputController.Input.STARTDAY,
+    ShowProduct = 100
 }
 
 [Serializable]
