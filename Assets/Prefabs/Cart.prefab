@@ -949,8 +949,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.2884637, y: 0.38147157, z: 2.4161286}
-  m_Center: {x: 0.03294605, y: -0.091821045, z: -0.26745296}
+  m_Size: {x: 1.2884637, y: 0.5977555, z: 2.4161286}
+  m_Center: {x: 0.03294605, y: -0.199963, z: -0.26745296}
 --- !u!1 &4313326762758454636
 GameObject:
   m_ObjectHideFlags: 0
@@ -1074,9 +1074,9 @@ GameObject:
   - component: {fileID: 5114951195093499113}
   - component: {fileID: 5881268615209545056}
   - component: {fileID: 1755798563225600903}
-  - component: {fileID: 311542913953897500}
   - component: {fileID: 2514165725776535821}
   - component: {fileID: 1471154684412106855}
+  - component: {fileID: 5334304849403163247}
   m_Layer: 6
   m_Name: Cart
   m_TagString: Untagged
@@ -1129,8 +1129,8 @@ MonoBehaviour:
   NestedObjects: []
   NetworkedBehaviours:
   - {fileID: 1471154684412106855}
-  - {fileID: 311542913953897500}
   - {fileID: 2514165725776535821}
+  - {fileID: 5334304849403163247}
   ForceRemoteRenderTimeframe: 0
 --- !u!54 &1755798563225600903
 Rigidbody:
@@ -1157,25 +1157,8 @@ Rigidbody:
   m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 1
-  m_Constraints: 80
-  m_CollisionDetection: 1
---- !u!114 &311542913953897500
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4757926445441354894}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ab9e45e23c948f64dbcfbb83c73f1d33, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GrabbableObject
-  _IsGrabbed:
-    RawValue: 0
-  _CurrentHolder: {fileID: 0}
-  holdPositionOffset: {x: 0, y: -0.44, z: 0}
-  holdRotationOffset: {x: 0, y: 0, z: 0}
+  m_Constraints: 0
+  m_CollisionDetection: 2
 --- !u!114 &2514165725776535821
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1195,10 +1178,9 @@ MonoBehaviour:
   objectPadding: 0.08
   maxLinearSpeed: 8
   maxAngularSpeed: 12
-  correctionSpeed: 8
-  correctionStrength: 20
+  positionTolerance: 0.3
+  freeTime: 1
   detectionInterval: 0.1
-  removalDistanceMultiplier: 2.5
 --- !u!114 &1471154684412106855
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1240,6 +1222,30 @@ MonoBehaviour:
     MinImpactfulCollisionAlignment: 0.3
     ImpactStartCorrectionTime: 0.1
     ImpactCorrectionTimeComplete: 0.3
+--- !u!114 &5334304849403163247
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4757926445441354894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90236590e63413f4fb26d9f4880b4b02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CartGrabbable
+  _IsGrabbed:
+    RawValue: 0
+  _CurrentHolder: {fileID: 0}
+  holdPositionOffset: {x: 0, y: 0, z: 0}
+  holdRotationOffset: {x: 0, y: 0, z: 0}
+  holdDistance: 2
+  followGain: 50
+  maxSpeed: 1000
+  maxAcceleration: 40
+  turnGain: 50
+  maxTurnSpeed: 7
+  breakDistance: 3.5
 --- !u!1 &6929455580617358217
 GameObject:
   m_ObjectHideFlags: 0

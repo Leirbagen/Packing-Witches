@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class GrabbableObject : NetworkBehaviour, IInteractable, IPromptProvider
 {
-    private Rigidbody rb;
+    protected Rigidbody rb;
 
     [Networked] public NetworkBool IsGrabbed { get; set; }
     [Networked] public NetworkObject CurrentHolder { get; set; }
@@ -13,7 +13,7 @@ public class GrabbableObject : NetworkBehaviour, IInteractable, IPromptProvider
 
     public bool LockPhysics { get; set; }
 
-    private void Awake()
+    protected virtual void Awake()
     {
         rb = GetComponent<Rigidbody>();
     }
