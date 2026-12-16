@@ -55,7 +55,10 @@ public class PlayerGrab : NetworkBehaviour
             HeldObject = grabbable;
             IsHolding = true;
 
-            ToggleCollisions(grabbable, true);
+            if (grabbable is not CartGrabbable)
+            {
+                ToggleCollisions(grabbable, true);
+            }
 
             BoxContainer box = obj.GetComponent<BoxContainer>();
             if (box != null)
@@ -94,7 +97,10 @@ public class PlayerGrab : NetworkBehaviour
                 box.EndTransport();
             }
 
-            ToggleCollisions(grabbable, false);
+            if (grabbable is not CartGrabbable)
+            {
+                ToggleCollisions(grabbable, false);
+            }
             grabbable.IsGrabbed = false;
             grabbable.CurrentHolder = null;
             grabbable.ResetPhysicsOnDrop();
