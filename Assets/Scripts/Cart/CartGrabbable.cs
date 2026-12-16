@@ -1,4 +1,3 @@
-
 using Fusion;
 using UnityEngine;
 
@@ -16,22 +15,39 @@ public class CartGrabbable : GrabbableObject
     [Networked] private float TargetYaw { get; set; }
     [Networked] private NetworkBool HasTarget { get; set; }
 
+    private bool isNetworkSpawned;
+
+    public bool IsNetworkReady => Object != null && Object.IsValid && isNetworkSpawned;
+
     public override void Spawned()
     {
         base.Spawned();
+        isNetworkSpawned = true;
 
-        Debug.Log($"[CartGrabbable] Spawned | LocalPlayer: {Runner.LocalPlayer} | StateAuthority: {HasStateAuthority} | InputAuthority: {Object.InputAuthority}");
-
-        if (HasStateAuthority && rb != null)
+        if (rb != null)
         {
-            rb.isKinematic = false;
-            rb.useGravity = true;
+            if (HasStateAuthority)
+            {
+                rb.isKinematic = false;
+                rb.useGravity = true;
+            }
+            else
+            {
+                rb.isKinematic = true;
+                rb.useGravity = false;
+            }
         }
+    }
+
+    public override void Despawned(NetworkRunner runner, bool hasState)
+    {
+        isNetworkSpawned = false;
+        base.Despawned(runner, hasState);
     }
 
     public override void FixedUpdateNetwork()
     {
-        if (rb == null)
+        if (!IsNetworkReady || rb == null)
         {
             return;
         }
@@ -53,8 +69,6 @@ public class CartGrabbable : GrabbableObject
         {
             if (HasStateAuthority)
             {
-                Debug.LogWarning("[CartGrabbable] El host detectó que el jugador que tenía el carrito ya no es válido.");
-
                 IsGrabbed = false;
                 CurrentHolder = null;
                 HasTarget = false;
@@ -73,18 +87,26 @@ public class CartGrabbable : GrabbableObject
             return;
         }
 
-        if (CurrentHolder.InputAuthority == Runner.LocalPlayer)
-        {
-            SendTarget(grabber.transform);
-        }
-
         if (!HasStateAuthority)
         {
+            rb.isKinematic = true;
+            rb.useGravity = false;
+
+            if (CurrentHolder.InputAuthority == Runner.LocalPlayer)
+            {
+                SendTarget(grabber.transform);
+            }
+
             return;
         }
 
         rb.isKinematic = false;
         rb.useGravity = true;
+
+        if (CurrentHolder.InputAuthority == Runner.LocalPlayer)
+        {
+            UpdateTargetLocal(grabber.transform);
+        }
 
         if (HasTarget)
         {
@@ -92,7 +114,7 @@ public class CartGrabbable : GrabbableObject
         }
     }
 
-    private void SendTarget(Transform player)
+    private void ComputeTarget(Transform player, out Vector3 targetPosition, out float targetYaw)
     {
         Vector3 forward = player.forward;
         forward.y = 0f;
@@ -103,48 +125,40 @@ public class CartGrabbable : GrabbableObject
         }
 
         forward.Normalize();
+        targetPosition = player.position + forward * holdDistance;
+        targetYaw = player.eulerAngles.y;
+    }
 
-        Vector3 targetPosition = player.position + forward * holdDistance;
-        float targetYaw = player.eulerAngles.y;
+    private void UpdateTargetLocal(Transform player)
+    {
+        ComputeTarget(player, out Vector3 targetPosition, out float targetYaw);
+        TargetPosition = targetPosition;
+        TargetYaw = targetYaw;
+        HasTarget = true;
+    }
 
-        if (HasStateAuthority)
-        {
-            TargetPosition = targetPosition;
-            TargetYaw = targetYaw;
-            HasTarget = true;
-
-            Debug.Log($"[CartGrabbable] HOST ACTUALIZÓ TARGET LOCAL | Posición: {targetPosition} | Yaw: {targetYaw}");
-        }
-        else
-        {
-            Debug.Log($"[CartGrabbable] CLIENTE ENVIANDO TARGET | Jugador: {Runner.LocalPlayer} | Posición: {targetPosition} | Yaw: {targetYaw}");
-
-            RPC_UpdateTarget(targetPosition, targetYaw);
-        }
+    private void SendTarget(Transform player)
+    {
+        ComputeTarget(player, out Vector3 targetPosition, out float targetYaw);
+        RPC_UpdateTarget(targetPosition, targetYaw);
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority, Channel = RpcChannel.Unreliable)]
     private void RPC_UpdateTarget(Vector3 position, float yaw, RpcInfo info = default)
     {
-        Debug.Log($"[CartGrabbable] HOST RECIBIÓ RPC | Remitente: {info.Source} | Posición: {position} | Yaw: {yaw}");
-
-        if (!IsGrabbed || CurrentHolder == null || !CurrentHolder.IsValid)
+        if (!IsNetworkReady || !IsGrabbed || CurrentHolder == null || !CurrentHolder.IsValid)
         {
-            Debug.LogWarning("[CartGrabbable] RPC RECHAZADO: el carrito no está agarrado o no tiene holder válido.");
             return;
         }
 
         if (CurrentHolder.InputAuthority != info.Source)
         {
-            Debug.LogWarning($"[CartGrabbable] RPC RECHAZADO: el remitente {info.Source} no coincide con el holder {CurrentHolder.InputAuthority}.");
             return;
         }
 
         TargetPosition = position;
         TargetYaw = yaw;
         HasTarget = true;
-
-        Debug.Log("[CartGrabbable] HOST ACEPTÓ EL TARGET DEL CLIENTE.");
     }
 
     private void DriveTowardsTarget()
@@ -178,8 +192,6 @@ public class CartGrabbable : GrabbableObject
         );
 
         rb.angularVelocity = new Vector3(0f, angularVelocity, 0f);
-
-        Debug.Log($"[CartGrabbable] HOST MOVIENDO CARRO | Posición actual: {rb.position} | Objetivo: {TargetPosition} | Distancia: {toTarget.magnitude:F2}");
     }
 
     public override void Render()
