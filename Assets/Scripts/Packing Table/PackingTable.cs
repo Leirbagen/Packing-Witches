@@ -133,53 +133,6 @@ public class PackingTable : NetworkBehaviour, IInteractable
         }
 
         activePackingItems.Clear();
-
-        if (stagingOrigin == null)
-        {
-            return;
-        }
-
-        List<PackableItem> itemsInside = box.CollectItemsInside();
-        if (itemsInside.Count == 0)
-        {
-            return;
-        }
-
-        int cols = Mathf.Max(1, stagingColumns);
-        int slotIndex = 0;
-
-        for (int i = 0; i < itemsInside.Count; i++)
-        {
-            PackableItem item = itemsInside[i];
-            if (item == null)
-            {
-                continue;
-            }
-
-            activePackingItems.Add(item);
-            Vector3 targetPos = FindFreeStagingPosition(cols, ref slotIndex);
-            item.PlaceAtStagingPoint(targetPos, stagingOrigin.rotation);
-
-            if (item.TryGetComponent(out GrabbableObject itemGrabbable))
-            {
-                itemGrabbable.LockPhysics = true;
-            }
-
-            if (item.TryGetComponent(out Rigidbody itemRb))
-            {
-                if (!itemRb.isKinematic)
-                {
-                    itemRb.linearVelocity = Vector3.zero;
-                    itemRb.angularVelocity = Vector3.zero;
-                }
-                itemRb.isKinematic = true;
-                itemRb.useGravity = false;
-                itemRb.constraints = RigidbodyConstraints.FreezeRotation;
-            }
-
-            slotIndex++;
-        }
-
         box.RefreshContents();
     }
 
@@ -199,7 +152,7 @@ public class PackingTable : NetworkBehaviour, IInteractable
             return;
         }
 
-        List<PackableItem> itemsToReturn = new List<PackableItem>();
+        List<PackableItem> itemsToRelease = new List<PackableItem>();
         HashSet<PackableItem> seen = new HashSet<PackableItem>();
 
         for (int i = 0; i < activePackingItems.Count; i++)
@@ -208,7 +161,7 @@ public class PackingTable : NetworkBehaviour, IInteractable
             if (item != null && item.Object != null && item.Object.IsValid && !seen.Contains(item))
             {
                 seen.Add(item);
-                itemsToReturn.Add(item);
+                itemsToRelease.Add(item);
             }
         }
 
@@ -219,34 +172,15 @@ public class PackingTable : NetworkBehaviour, IInteractable
             if (item != null && item.Object != null && item.Object.IsValid && !seen.Contains(item))
             {
                 seen.Add(item);
-                itemsToReturn.Add(item);
+                itemsToRelease.Add(item);
             }
         }
 
         activePackingItems.Clear();
 
-        if (box.contentZone == null)
+        for (int i = 0; i < itemsToRelease.Count; i++)
         {
-            for (int i = 0; i < itemsToReturn.Count; i++)
-            {
-                PackableItem item = itemsToReturn[i];
-                GrabbableObject grabbable = item.GetComponent<GrabbableObject>();
-                if (grabbable == null || !grabbable.IsGrabbed)
-                {
-                    RestoreNormalPhysics(item);
-                }
-                item.ExitPackingMode();
-            }
-            box.RefreshContents();
-            return;
-        }
-
-        Bounds zoneBounds = box.contentZone.bounds;
-        int packSlotIndex = 0;
-
-        for (int i = 0; i < itemsToReturn.Count; i++)
-        {
-            PackableItem item = itemsToReturn[i];
+            PackableItem item = itemsToRelease[i];
             GrabbableObject grabbable = item.GetComponent<GrabbableObject>();
             if (grabbable != null && grabbable.IsGrabbed)
             {
@@ -255,21 +189,12 @@ public class PackingTable : NetworkBehaviour, IInteractable
             }
 
             RestoreNormalPhysics(item);
+            item.ExitPackingMode();
 
-            if (zoneBounds.Contains(item.transform.position))
+            if (item.TryGetComponent(out Rigidbody rb) && !rb.isKinematic)
             {
-                item.ExitPackingMode();
-                if (item.TryGetComponent(out Rigidbody rb) && !rb.isKinematic)
-                {
-                    rb.linearVelocity = Vector3.zero;
-                    rb.angularVelocity = Vector3.zero;
-                }
-            }
-            else
-            {
-                Vector3 insidePos = GetInteriorBoxSlot(box.contentZone, packSlotIndex);
-                item.PlaceInsideBox(insidePos, box.transform.rotation);
-                packSlotIndex++;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
             }
         }
 
@@ -297,67 +222,6 @@ public class PackingTable : NetworkBehaviour, IInteractable
             }
             rb.constraints = RigidbodyConstraints.None;
         }
-    }
-
-    private Vector3 GetInteriorBoxSlot(BoxCollider zone, int index)
-    {
-        int col = index % 2;
-        int row = (index / 2) % 2;
-        int layer = index / 4;
-
-        float normX = -0.5f;
-        if (col == 1)
-        {
-            normX = 0.5f;
-        }
-
-        float normZ = -0.5f;
-        if (row == 1)
-        {
-            normZ = 0.5f;
-        }
-
-        float usableX = zone.size.x * 0.5f;
-        float usableZ = zone.size.z * 0.5f;
-
-        float localX = zone.center.x + (normX * usableX);
-        float localZ = zone.center.z + (normZ * usableZ);
-        float localY = zone.center.y - (zone.size.y * 0.1f) + (layer * (zone.size.y * 0.35f));
-
-        return zone.transform.TransformPoint(new Vector3(localX, localY, localZ));
-    }
-
-    private Vector3 FindFreeStagingPosition(int cols, ref int slotIndex)
-    {
-        for (int attempt = 0; attempt < 40; attempt++)
-        {
-            int col = slotIndex % cols;
-            int row = slotIndex / cols;
-
-            Vector3 localOffset = new Vector3(
-                col * stagingSpacingX,
-                stagingHeightOffset,
-                -row * stagingSpacingZ
-            );
-
-            Vector3 worldPos = stagingOrigin.TransformPoint(localOffset);
-
-            if (!Physics.CheckSphere(worldPos, 0.05f, itemLayer, QueryTriggerInteraction.Ignore))
-            {
-                return worldPos;
-            }
-
-            slotIndex++;
-        }
-
-        int fallbackCol = slotIndex % cols;
-        int fallbackRow = slotIndex / cols;
-        Vector3 fallbackOffset = new Vector3(
-            fallbackCol * stagingSpacingX,
-            stagingHeightOffset,
-            -fallbackRow * stagingSpacingZ
-        );
-        return stagingOrigin.TransformPoint(fallbackOffset);
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
